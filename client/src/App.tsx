@@ -7,6 +7,7 @@ import RestaurantStorefront from "@/pages/RestaurantStorefront";
 import { Route, Switch } from "wouter";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { ThemeProvider } from "./contexts/ThemeContext";
+import { BrandProvider } from "./contexts/BrandContext";
 import Home from "./pages/Home";
 import LandingPage from "./pages/LandingPage";
 import AdminWorkspace from "./pages/AdminWorkspace";
@@ -56,12 +57,14 @@ function Router() {
 function App() {
   return (
     <ErrorBoundary>
-      <LocaleProvider >
-        <ThemeProvider defaultTheme="light">
-          <TooltipProvider>
-            <Toaster />
-            <Router />
-          </TooltipProvider>
+      <LocaleProvider>
+        <ThemeProvider defaultTheme="system" switchable>
+          <BrandProvider>
+            <TooltipProvider>
+              <Toaster position="top-center" richColors />
+              <Router />
+            </TooltipProvider>
+          </BrandProvider>
         </ThemeProvider>
       </LocaleProvider>
     </ErrorBoundary>

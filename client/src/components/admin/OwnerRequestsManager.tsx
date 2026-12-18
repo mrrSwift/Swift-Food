@@ -14,7 +14,7 @@ import { api } from "@/lib/api";
 import { useLocale } from "@/contexts/LocaleContext";
 
 const glass =
-  "rounded-[26px] border border-white/70 bg-white/70 shadow-[0_16px_45px_rgba(74,71,113,.10)] backdrop-blur-xl";
+  "surface";
 
 // ---------- Owner Requests ----------
 export default function OwnerRequestsManager() {
@@ -68,7 +68,7 @@ export default function OwnerRequestsManager() {
       </h2>
       <div className="mt-5 space-y-4">
         {requests.map(req => (
-          <div key={req._id} className="rounded-2xl bg-white/70 p-4">
+          <div key={req._id} className="rounded-xl border border-border bg-background p-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
                 <div className="flex items-center gap-2 flex-wrap">
@@ -76,10 +76,10 @@ export default function OwnerRequestsManager() {
                   <Badge
                     className={
                       req.status === "pending"
-                        ? "bg-yellow-100 text-yellow-700"
+                        ? "bg-gold/20 text-foreground"
                         : req.status === "accepted"
-                          ? "bg-green-100 text-green-700"
-                          : "bg-red-100 text-red-700"
+                          ? "bg-brand-soft text-brand-text"
+                          : "bg-destructive/10 text-destructive"
                     }
                   >
                     {req.status}
@@ -111,7 +111,7 @@ export default function OwnerRequestsManager() {
                   <Button
                     size="sm"
                     variant="outline"
-                    className="text-green-600"
+                    className="text-brand-text"
                     onClick={() => handleAccept(req._id)}
                   >
                     <CheckCircle className="size-4 mr-1" />{" "}
@@ -120,7 +120,7 @@ export default function OwnerRequestsManager() {
                   <Button
                     size="sm"
                     variant="outline"
-                    className="text-red-600"
+                    className="text-destructive"
                     onClick={() => handleDecline(req._id)}
                   >
                     <XCircle className="size-4 mr-1" />{" "}

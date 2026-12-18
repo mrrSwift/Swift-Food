@@ -11,11 +11,9 @@ import {
   UtensilsCrossed,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { useLocale } from "@/contexts/LocaleContext";
 import { navigate } from "wouter/use-browser-location";
-
-const glass =
-  "rounded-[26px] border border-white/70 bg-white/70 shadow-[0_16px_45px_rgba(74,71,113,.10)] backdrop-blur-xl";
 
 export default function PaymentVerify() {
   const [searchParams] = useSearchParams();
@@ -44,8 +42,6 @@ export default function PaymentVerify() {
           `/api/payment/verify?orderId=${orderId}&Authority=${authority}&Status=${status}`
         )
         .then(res => {
-          console.log(res);
-
           if (res.success) {
             setRefId(res.refId || "");
             setPageState("success");
@@ -70,67 +66,69 @@ export default function PaymentVerify() {
     } else setPageState("failed");
   }, [orderId, authority, status, method, session_id]);
 
+  const restaurantHref = `/r/${searchParams.get("restaurantId") || ""}`;
+
   return (
-    <main className="min-h-screen bg-[#f5f5fb] flex items-center justify-center p-4">
-      <div className="pointer-events-none fixed -left-40 top-0 size-[30rem] rounded-full bg-indigo-200/45 blur-3xl" />
-      <div className="pointer-events-none fixed bottom-0 right-0 size-[34rem] rounded-full bg-emerald-100/70 blur-3xl" />
+    <main className="relative grid min-h-screen place-items-center bg-background p-5 text-foreground">
+      <div className="absolute right-4 top-4 sm:right-6 sm:top-6">
+        <ThemeToggle />
+      </div>
 
       <AnimatePresence mode="wait">
         {pageState === "loading" && (
           <motion.div
             key="loading"
-            initial={{ opacity: 0, scale: 0.9 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.9 }}
-            className={`${glass} p-8 text-center max-w-md w-full`}
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            className="surface w-full max-w-md p-8 text-center"
           >
-            <Loader2 className="size-12 mx-auto animate-spin text-indigo-500 mb-4" />
-            <h2 className="text-xl font-semibold">{t("payment.verifying")}</h2>
-            <p className="text-muted-foreground mt-2">{t("payment.waiting")}</p>
+            <Loader2 className="mx-auto mb-4 size-9 animate-spin text-brand-text" />
+            <h2 className="text-xl font-semibold tracking-[-0.015em]">
+              {t("payment.verifying")}
+            </h2>
+            <p className="mt-2 text-sm leading-6 text-muted-foreground">
+              {t("payment.waiting")}
+            </p>
           </motion.div>
         )}
 
         {pageState === "success" && (
           <motion.div
             key="success"
-            initial={{ opacity: 0, scale: 0.9 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.9 }}
-            className={`${glass} p-8 text-center max-w-md w-full`}
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            className="surface w-full max-w-md p-8 text-center"
           >
-            <motion.div
-              initial={{ scale: 0 }}
-              animate={{ scale: 1 }}
-              transition={{ type: "spring", stiffness: 200, damping: 15 }}
-              className="mx-auto size-16 rounded-full bg-emerald-100 flex items-center justify-center mb-4"
-            >
-              <CheckCircle className="size-8 text-emerald-600" />
-            </motion.div>
-            <h2 className="text-2xl font-bold text-emerald-700">
+            <span className="mx-auto grid size-16 place-items-center rounded-full bg-brand-soft text-brand-text">
+              <CheckCircle className="size-8" />
+            </span>
+            <h2 className="mt-4 text-2xl font-semibold tracking-[-0.02em]">
               {t("payment.success")}
             </h2>
-            <p className="text-muted-foreground mt-2">
+            <p className="mt-2 text-sm leading-6 text-muted-foreground">
               {t("payment.successDesc")}
             </p>
             {refId && (
-              <div className="mt-4 bg-white/50 rounded-xl p-3 text-sm">
+              <div className="mt-5 rounded-xl border border-border bg-background p-3.5 text-sm">
                 <span className="text-muted-foreground">
-                  {" "}
-                  {t("payment.trackCode")}
+                  {t("payment.trackCode")}{" "}
                 </span>
                 <strong className="font-mono">{refId}</strong>
               </div>
             )}
-            <div className="mt-6 flex gap-3 justify-center">
-              <Link to={`/r/${searchParams.get("restaurantId") || ""}`}>
-                <Button variant="outline" className="gap-2">
-                  <UtensilsCrossed className="size-4" />{" "}
+            <div className="mt-6 flex flex-wrap justify-center gap-3">
+              <Link href={restaurantHref}>
+                <Button variant="outline">
+                  <UtensilsCrossed className="size-4" />
                   {t("common.backToMenu")}
                 </Button>
               </Link>
-              <Link to="/">
-                <Button className="gap-2">
-                  <ArrowRight className="size-4" /> {t("common.home")}
+              <Link href="/">
+                <Button>
+                  <ArrowRight className="size-4" />
+                  {t("common.home")}
                 </Button>
               </Link>
             </div>
@@ -140,36 +138,29 @@ export default function PaymentVerify() {
         {pageState === "failed" && (
           <motion.div
             key="failed"
-            initial={{ opacity: 0, scale: 0.9 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.9 }}
-            className={`${glass} p-8 text-center max-w-md w-full`}
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            className="surface w-full max-w-md p-8 text-center"
           >
-            <motion.div
-              initial={{ scale: 0 }}
-              animate={{ scale: 1 }}
-              transition={{ type: "spring", stiffness: 200, damping: 15 }}
-              className="mx-auto size-16 rounded-full bg-red-100 flex items-center justify-center mb-4"
-            >
-              <XCircle className="size-8 text-red-600" />
-            </motion.div>
-            <h2 className="text-2xl font-bold text-red-700">
+            <span className="mx-auto grid size-16 place-items-center rounded-full bg-destructive/10 text-destructive">
+              <XCircle className="size-8" />
+            </span>
+            <h2 className="mt-4 text-2xl font-semibold tracking-[-0.02em]">
               {t("payment.failed")}
             </h2>
-            <p className="text-muted-foreground mt-2">
+            <p className="mt-2 text-sm leading-6 text-muted-foreground">
               {t("payment.failedDesc")}
             </p>
-            <p className="text-sm text-muted-foreground mt-1">
+            <p className="mt-1 text-sm text-muted-foreground">
               {t("payment.try")}
             </p>
-            <div className="mt-6 flex gap-3 justify-center">
-              <Link to={`/r/${searchParams.get("restaurantId") || ""}`}>
-                <Button variant="outline" className="gap-2">
-                  {t("common.backToMenu")}
-                </Button>
+            <div className="mt-6 flex flex-wrap justify-center gap-3">
+              <Link href={restaurantHref}>
+                <Button variant="outline">{t("common.backToMenu")}</Button>
               </Link>
-              <Link to="/">
-                <Button className="gap-2">{t("common.home")}</Button>
+              <Link href="/">
+                <Button>{t("common.home")}</Button>
               </Link>
             </div>
           </motion.div>
@@ -178,21 +169,23 @@ export default function PaymentVerify() {
         {pageState === "invalid" && (
           <motion.div
             key="invalid"
-            initial={{ opacity: 0, scale: 0.9 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.9 }}
-            className={`${glass} p-8 text-center max-w-md w-full`}
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            className="surface w-full max-w-md p-8 text-center"
           >
-            <XCircle className="size-12 mx-auto text-amber-500 mb-4" />
-            <h2 className="text-xl font-semibold">{t("payment.invalid")}</h2>
-            <p className="text-muted-foreground mt-2">
+            <span className="mx-auto grid size-16 place-items-center rounded-full bg-gold/20 text-foreground">
+              <XCircle className="size-8" />
+            </span>
+            <h2 className="mt-4 text-xl font-semibold tracking-[-0.015em]">
+              {t("payment.invalid")}
+            </h2>
+            <p className="mt-2 text-sm leading-6 text-muted-foreground">
               {t("payment.invalidDesc")}
             </p>
-            <div className="mt-6">
-              <Link to="/">
-                <Button className="gap-2">{t("common.goHome")}</Button>
-              </Link>
-            </div>
+            <Link href="/" className="mt-6 inline-block">
+              <Button>{t("common.goHome")}</Button>
+            </Link>
           </motion.div>
         )}
       </AnimatePresence>

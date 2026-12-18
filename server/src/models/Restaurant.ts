@@ -89,14 +89,13 @@ const restaurantSchema = new Schema<IRestaurant>({
     default: 0
   },
     theme: {
-    primaryColor: { type: String, default: '#3a497e' },   // slate-900
-    backgroundColor: { type: String, default: '#f6f6fc' },
-    cardColor: { type: String, default: '#ffffffc2' },
-    textColor: { type: String, default: '#1b1f2b' },
-    accentColor: { type: String, default: '#e8ecfd' }, 
-    foreground: { type: String, default: '#22283a' }, 
-    border: { type: String, default: '#d9dae4' }, 
-     
+    primaryColor: { type: String, default: '#00754a' },
+    backgroundColor: { type: String, default: '#f2f0eb' },
+    cardColor: { type: String, default: '#ffffff' },
+    textColor: { type: String, default: '#22201c' },
+    accentColor: { type: String, default: '#e3ece7' },
+    foreground: { type: String, default: '#6b6458' },
+    border: { type: String, default: 'rgba(34, 32, 28, 0.12)' },
   },
 }, {
   timestamps: true

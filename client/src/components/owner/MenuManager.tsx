@@ -11,7 +11,7 @@ import { useLocale } from "@/contexts/LocaleContext";
 const errorMessage = (error: unknown) =>
   error instanceof Error ? error.message : "Something went wrong.";
 const glass =
-  "rounded-[26px] border border-white/70 bg-white/70 shadow-[0_16px_45px_rgba(74,71,113,.10)] backdrop-blur-xl";
+  "surface";
 
 export default function MenuManager({
   restaurantId,
@@ -287,7 +287,7 @@ function price(price: number) {
         <select
           value={form.spiceLevel}
           onChange={e => setForm({ ...form, spiceLevel: e.target.value })}
-          className="h-10 rounded-md border bg-white px-3"
+          className="h-10 rounded-xl border border-input bg-card px-3 text-sm text-foreground"
         >
           <option value="">{t('owner.menu.spiceLevel')}</option>
           <option value="mild">{t('owner.menu.mild')}</option>
@@ -299,7 +299,7 @@ function price(price: number) {
         <select
           value={form.category}
           onChange={e => setForm({ ...form, category: e.target.value })}
-          className="h-10 rounded-md border bg-white px-3"
+          className="h-10 rounded-xl border border-input bg-card px-3 text-sm text-foreground"
           required
         >
           <option value="">{t('owner.menu.category')}</option>
@@ -367,12 +367,12 @@ function price(price: number) {
         />
       </form>
 
-      {error && <p className="mt-3 text-sm text-rose-700">{error}</p>}
+      {error && <p className="mt-3 text-sm text-destructive">{error}</p>}
 
       {/* ----- Items grid ----- */}
       <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {items.map(item => (
-          <article className="rounded-2xl bg-white/70 p-4" key={item._id}>
+          <article className="rounded-xl border border-border bg-background p-4" key={item._id}>
             <img
               src={API_BASE_URL + item.image}
               alt={item.name}
@@ -384,17 +384,17 @@ function price(price: number) {
                 {item.discountPrice ? (
                   <>
                     <div className="flex items-center gap-2">
-                      <span className="text-sm text-gray-400 line-through">
+                      <span className="text-sm text-muted-foreground line-through">
                         {price(item.price)}
                       </span>
-                      <span className="text-xs bg-red-100 text-red-600 px-2 py-0.5 rounded-full font-medium">
+                      <span className="text-xs bg-destructive/10 text-destructive px-2 py-0.5 rounded-full font-medium">
                         {Math.round(
                           (1 - item.discountPrice / item.price) * 100
                         )}
                         % OFF
                       </span>
                     </div>
-                    <strong className="text-xl text-black-600">
+                    <strong className="text-xl text-brand-text">
                       {price(item.discountPrice)}
                     </strong>
                   </>
@@ -403,7 +403,7 @@ function price(price: number) {
                 )}
               </div>
             </div>
-            <p className="mt-2 text-sm text-slate-500">{item.description}</p>
+            <p className="mt-2 text-sm text-muted-foreground">{item.description}</p>
             <div className="mt-4 flex gap-2">
               <Button
                 size="sm"
@@ -415,14 +415,14 @@ function price(price: number) {
                   }
                 }}
               >
-                {item.isAvailable ? t('owner.menu.show') : t('owner.menu.Hide')}
+                {item.isAvailable ? t('owner.menu.show') : t('owner.menu.hide')}
               </Button>
               <Button
                 size="icon"
                 variant="ghost"
                 onClick={() => startEdit(item)}
               >
-                <Pencil className="size-4 text-blue-600" />
+                <Pencil className="size-4 text-brand-text" />
               </Button>
               <Button
                 size="icon"
@@ -434,7 +434,7 @@ function price(price: number) {
                   }
                 }}
               >
-                <Trash2 className="size-4 text-rose-600" />
+                <Trash2 className="size-4 text-destructive" />
               </Button>
             </div>
           </article>
@@ -507,7 +507,7 @@ function price(price: number) {
                 onChange={e =>
                   setEditForm({ ...editForm, spiceLevel: e.target.value })
                 }
-                className="h-10 rounded-md border bg-white px-3"
+                className="h-10 rounded-xl border border-input bg-card px-3 text-sm text-foreground"
               >
                 <option value="">{t('owner.menu.spiceLevel')}</option>
                 <option value="mild">{t('owner.menu.mild')}</option>
@@ -520,7 +520,7 @@ function price(price: number) {
                 onChange={e =>
                   setEditForm({ ...editForm, category: e.target.value })
                 }
-                className="h-10 rounded-md border bg-white px-3"
+                className="h-10 rounded-xl border border-input bg-card px-3 text-sm text-foreground"
                 required
               >
                 <option value="">{t('owner.menu.category')}</option>

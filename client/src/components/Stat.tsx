@@ -1,7 +1,3 @@
-
-
-
-
 export default function Stat({
   label,
   value,
@@ -12,12 +8,16 @@ export default function Stat({
   icon: React.ReactNode;
 }) {
   return (
-    <div className="rounded-2xl bg-white/70 p-4">
-      <span className="flex size-9 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
+    <div className="rounded-xl border border-border bg-background p-4">
+      <span className="flex size-9 items-center justify-center rounded-full bg-brand-soft text-brand-text [&_svg]:size-4">
         {icon}
       </span>
-      <strong className="mt-4 block text-3xl">{value}</strong>
-      <span className="text-sm text-slate-500">{label}</span>
+      <strong className="mt-4 block text-3xl font-semibold tracking-[-0.03em]">
+        {value}
+      </strong>
+      <span className="mt-0.5 block text-sm text-muted-foreground">
+        {label}
+      </span>
     </div>
   );
 }

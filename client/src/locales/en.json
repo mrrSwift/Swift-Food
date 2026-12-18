@@ -16,7 +16,10 @@
     "currency":"Dollar",
     "order": "Order",
     "paid":"Paid",
-    "failed":"Failed"
+    "failed":"Failed",
+    "lightMode": "Switch to light mode",
+    "darkMode": "Switch to dark mode",
+    "retry": "Try again"
   },
   "changePass":{
     "title":"Change Password",
@@ -28,10 +31,38 @@
   },
   "landing": {
     "heroTitle": "Swift Food",
+    "headline": "A digital menu that feels like your dining room.",
     "heroSubtitle": "Digital menus for cafes and restaurants. Open source. Fast. Beautiful.",
     "exploreMenus": "Explore Menus",
     "ownerLogin": "Owner Login",
     "github": "GitHub",
+    "liveTitle": "Live on Swift Food",
+    "liveEmpty": "No menus are published yet. If you run a café or restaurant, apply below.",
+    "liveError": "The menu directory couldn't be loaded right now.",
+    "openMenu": "Open menu",
+    "loadingMenus": "Loading menus…",
+    "facts": {
+      "openSource": "Open source",
+      "noApp": "Runs in the browser — no app needed",
+      "qr": "QR-ready menu for every table"
+    },
+    "forOwners": "For restaurant owners",
+    "ownersTitle": "Run your whole menu from one calm workspace.",
+    "ownersDesc": "Every restaurant you manage gets its own storefront, menu, orders inbox and QR code — themed with a brand color you choose.",
+    "perks": {
+      "menu": "Categories and menu items with photos, prices and an availability switch",
+      "orders": "Live order feed with status updates and optional desktop alerts",
+      "qr": "A QR code and printable link for every table",
+      "brand": "One brand color that themes your public menu in light and dark mode"
+    },
+    "howTitle": "From application to live menu",
+    "howSteps": {
+      "apply": "Send your restaurant details in the form.",
+      "review": "We review the request and set up your owner account.",
+      "publish": "Sign in, add categories and dishes, then share your QR code."
+    },
+    "apply": "Apply as an owner",
+    "footerNote": "Digital menus for cafés and restaurants. Open source.",
     "whyTitle": "Why Swift Food?",
     "whyDesc": "Everything you need to display your menu beautifully.",
     "features": {
@@ -45,7 +76,7 @@
       "customerFriendlyDesc": "Beautiful cards, search, filters – a joy to use."
     },
     "cta": "Ready to digitize your menu?",
-    "ctaDesc": "Join hundreds of restaurants already using Swift Food.",
+    "ctaDesc": "Send an application and we'll review it. Approved owners get a workspace to publish their menu and take orders.",
     "getStarted": "Get Started",
     "opensource": "Open source. Fast. Beautiful.",
     "becomeOwner": "Become an Owner",
@@ -212,10 +243,12 @@
       "alertsActive": "Alerts active",
       "alertsBlocked": "Alerts blocked",
       "loading": "Loading orders…",
+      "previous": "Previous",
+      "next": "Next",
       "toast": {
         "errNotSupport": "Notifications not supported in this browser",
         "notifEnabled": "Desktop notifications enabled",
-        "notifdDnied": "Notification permission denied",
+        "notifDenied": "Notification permission denied",
         "couldNotReq": "Could not request notification permission",
         "newOrder": "New order received! {{itemsCount}} items, {{total}} Toman",
         "orderChanged": "Order {{orderId}} status changed to {{status}}",
@@ -231,8 +264,14 @@
       "copied": "Link copied!"
     },
     "theme": {
-      "title": "Customize Menu Theme",
-      "subtitle": "These colors will be applied to your public menu page.",
+      "title": "Menu appearance",
+      "subtitle": "Choose the main color for your public menu. It adapts to both light and dark modes.",
+      "mainColor": "Main color",
+      "mainColorHelp": "Applied to buttons, links and highlights across your public menu and workspace.",
+      "preview": "Live preview",
+      "previewNote": "The preview uses the current selection. Save to publish it on your public menu.",
+      "lightMode": "Light",
+      "darkMode": "Dark",
       "primary": "Primary Color",
       "background": "Background Color",
       "card": "Card Color",
@@ -241,7 +280,10 @@
       "foreground": "Foreground",
       "border": "Border",
       "save": "Save Theme",
-      "saved": "Theme saved! Refresh your public page to see changes."
+      "saved": "Theme saved! Your public menu now uses this color.",
+      "saving": "Saving…",
+      "saveError": "Could not save the theme.",
+      "reset": "Reset to default"
     },
     "request": {
       "submitSuccess": "Request submitted! We will review it soon.",
@@ -256,7 +298,12 @@
       "overview": "Overview",
       "users": "Users",
       "restaurants": "Restaurants",
-      "requests": "Requests"
+      "requests": "Requests",
+      "brand": "Brand"
+    },
+    "brand": {
+      "title": "Default brand color",
+      "desc": "Set the main color used across the public directory and workspace on this browser. Each restaurant's own theme color still overrides it on its public menu."
     },
     "dashboard": {
       "title": "Platform Dashboard",
@@ -294,10 +341,10 @@
   "payment": {
     "verifying": "Verifying your payment…",
     "waiting": "Please wait while we confirm your transaction…",
-    "success": "✅ Payment successful! Your order is being prepared.",
+    "success": "Payment successful! Your order is being prepared.",
     "successDesc": "Your order has been paid and is being processed.",
     "trackCode": "Tracking code:",
-    "failed": "❌ Payment failed. Please try again.",
+    "failed": "Payment failed. Please try again.",
     "failedDesc": "Unfortunately, your payment could not be processed.",
     "try": "Please try again or choose a different payment method.",
     "canceled": "Payment canceled",

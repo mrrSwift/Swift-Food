@@ -9,7 +9,7 @@ import { toast } from "sonner";
 import { User, Trash2, UserPlus } from "lucide-react";
 
 const glass =
-  "rounded-[26px] border border-white/70 bg-white/70 shadow-[0_16px_45px_rgba(74,71,113,.10)] backdrop-blur-xl";
+  "surface";
 
 export function UsersManager() {
   const [users, setUsers] = useState<any[]>([]);
@@ -127,7 +127,7 @@ export function UsersManager() {
         {users.map(user => (
           <div
             key={user._id}
-            className="flex items-center justify-between rounded-2xl bg-white/70 p-4"
+            className="flex items-center justify-between rounded-xl border border-border bg-background p-4"
           >
             <div className="flex items-center gap-3">
               <User className="size-5 text-muted-foreground" />
@@ -140,8 +140,8 @@ export function UsersManager() {
               <Badge
                 className={
                   user.role === "admin"
-                    ? "bg-purple-100 text-purple-700"
-                    : "bg-blue-100 text-blue-700"
+                    ? "bg-brand-soft text-brand-text"
+                    : "bg-brand-soft text-brand-text"
                 }
               >
                 {user.role}
@@ -173,7 +173,7 @@ export function UsersManager() {
               <Button
                 size="icon"
                 variant="ghost"
-                className="text-red-500 hover:text-red-600"
+                className="text-destructive hover:text-destructive"
                 onClick={() => handleDelete(user._id)}
               >
                 <Trash2 className="size-4" />
@@ -216,7 +216,7 @@ export function UsersManager() {
           <select
             value={addForm.role}
             onChange={e => setAddForm({ ...addForm, role: e.target.value })}
-            className="h-10 rounded-xl border bg-white/50 px-3 w-full"
+            className="h-10 w-full rounded-xl border border-input bg-card px-3 text-sm text-foreground"
           >
             <option value="admin">Admin</option>
             <option value="r_owner">Owner</option>
@@ -250,7 +250,7 @@ export function UsersManager() {
           <select
             value={editForm.role}
             onChange={e => setEditForm({ ...editForm, role: e.target.value })}
-            className="h-10 rounded-xl border bg-white/50 px-3 w-full"
+            className="h-10 w-full rounded-xl border border-input bg-card px-3 text-sm text-foreground"
           >
             <option value="admin">Admin</option>
             <option value="r_owner">Owner</option>

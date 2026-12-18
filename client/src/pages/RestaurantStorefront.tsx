@@ -1,6 +1,5 @@
 import { api, type MenuItem, type Restaurant } from "@/lib/api";
 import { Badge } from "@/components/ui/badge";
-const API_BASE_URL = import.meta.env.VITE_API_URL.replace(/\/$/, "");
 import {
   ChefHat,
   MapPin,
@@ -15,9 +14,11 @@ import {
   Flame,
   Plus,
   NotebookPen,
+  ArrowLeft,
+  RefreshCw,
 } from "lucide-react";
 import { useEffect, useState, useMemo } from "react";
-import { useRoute } from "wouter";
+import { Link, useRoute } from "wouter";
 import { OpeningHours } from "@/components/OpeningHours";
 import { CategoryIcon } from "@/components/menu/CategoryIcon";
 import {
@@ -29,8 +30,12 @@ import {
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { NotebookModal } from "@/components/Notebook/NotebookModal";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { useMeta } from "@/hooks/useMeta";
 import { useLocale } from "@/contexts/LocaleContext";
+import { useBrand } from "@/contexts/BrandContext";
+
+const API_BASE_URL = import.meta.env.VITE_API_URL.replace(/\/$/, "");
 
 export default function RestaurantStorefront() {
   const [, params] = useRoute("/r/:restaurantId");
@@ -47,8 +52,6 @@ export default function RestaurantStorefront() {
       items: MenuItem[];
     }[]
   >([]);
-
-  // Filter states
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [showFilters, setShowFilters] = useState(false);
@@ -61,7 +64,10 @@ export default function RestaurantStorefront() {
   const [notebookCount, setNotebookCount] = useState(0);
   const [isNotebookOpen, setIsNotebookOpen] = useState(false);
   const [error, setError] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [reloadKey, setReloadKey] = useState(0);
   const { t } = useLocale();
+  const { setBrandOverride } = useBrand();
 
   function price(price: number) {
     return (
@@ -72,19 +78,44 @@ export default function RestaurantStorefront() {
       }).format(price) + t("common.currency")
     );
   }
+
   useEffect(() => {
     if (!id) return;
+    let cancelled = false;
+    setLoading(true);
+    setError("");
     Promise.all([api.publicRestaurant(id), api.publicMenu(id)])
       .then(([record, data]) => {
+        if (cancelled) return;
         const nb = readNotebook();
-        if (nb?.restaurantId == record?._id) {
-          setNotebookCount(notebookItemCount(nb));
-        }
+        setNotebookCount(
+          nb?.restaurantId == record?._id ? notebookItemCount(nb) : 0
+        );
         setRestaurant(record);
         setMenu(data.menu);
       })
-      .catch(err => setError(err.message));
-  }, [id]);
+      .catch(err => {
+        if (!cancelled) {
+          setError(
+            err instanceof Error ? err.message : "Could not load this menu."
+          );
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [id, reloadKey]);
+
+  // A restaurant's chosen main color themes its public storefront while it is
+  // open; leaving restores the default site brand.
+  useEffect(() => {
+    const color = restaurant?.theme?.primaryColor;
+    if (color) setBrandOverride(color);
+    return () => setBrandOverride(null);
+  }, [restaurant?.theme?.primaryColor, setBrandOverride]);
 
   useEffect(() => {
     const updateCount = () => {
@@ -93,26 +124,11 @@ export default function RestaurantStorefront() {
         setNotebookCount(notebookItemCount(nb));
       }
     };
-
     updateCount();
     window.addEventListener("focus", updateCount);
     return () => window.removeEventListener("focus", updateCount);
-  }, []);
+  }, [restaurant?._id]);
 
-  useEffect(() => {
-    if (restaurant?.theme) {
-      const root = document.documentElement;
-      root.style.setProperty("--primary", restaurant.theme.primaryColor);
-      root.style.setProperty("--background", restaurant.theme.backgroundColor);
-      root.style.setProperty("--card", restaurant.theme.cardColor);
-      root.style.setProperty("--foreground", restaurant.theme.textColor);
-      root.style.setProperty("--accent", restaurant.theme.accentColor);
-      root.style.setProperty("--muted-foreground", restaurant.theme.foreground);
-      root.style.setProperty("--border", restaurant.theme.border);
-    }
-  }, [restaurant]);
-
-  // Get all unique categories for filter buttons
   const allCategories = useMemo(() => {
     return menu.map(group => ({
       id: group.category.id,
@@ -120,11 +136,9 @@ export default function RestaurantStorefront() {
     }));
   }, [menu]);
 
-  // Filter menu based on selections
   const filteredMenu = useMemo(() => {
     return menu
       .map(group => {
-        // Filter by category
         if (
           selectedCategory !== "all" &&
           group.category.id !== selectedCategory
@@ -132,9 +146,7 @@ export default function RestaurantStorefront() {
           return null;
         }
 
-        // Filter items within category
         const filteredItems = group.items.filter(item => {
-          // Search filter
           if (
             searchQuery &&
             !item.name.toLowerCase().includes(searchQuery.toLowerCase()) &&
@@ -142,13 +154,10 @@ export default function RestaurantStorefront() {
           ) {
             return false;
           }
-
-          // Dietary filters
           if (dietaryFilters.vegetarian && !item.isVegetarian) return false;
           if (dietaryFilters.vegan && !item.isVegan) return false;
           if (dietaryFilters.glutenFree && !item.isGlutenFree) return false;
           if (dietaryFilters.spicy && !item.spiceLevel) return false;
-
           return true;
         });
 
@@ -160,16 +169,11 @@ export default function RestaurantStorefront() {
       .filter(group => group !== null && group.items.length > 0) as typeof menu;
   }, [menu, selectedCategory, searchQuery, dietaryFilters]);
 
-  // Check if any filters are active
   const hasActiveFilters =
     selectedCategory !== "all" ||
-    searchQuery ||
+    !!searchQuery ||
     Object.values(dietaryFilters).some(Boolean);
-  useMeta({
-    title: restaurant?.name,
-    description: restaurant?.description,
-  });
-  // Clear all filters
+
   const clearFilters = () => {
     setSelectedCategory("all");
     setSearchQuery("");
@@ -181,183 +185,241 @@ export default function RestaurantStorefront() {
     });
   };
 
-  if (error)
+  useMeta({
+    title: restaurant?.name,
+    description: restaurant?.description,
+  });
+
+  if (error) {
     return (
-      <main className="grid min-h-screen place-items-center bg-background dark:bg-gray-950 p-6">
-        <div className="rounded-3xl bg-card dark:bg-gray-900 p-8 text-center shadow-sm">
-          <UtensilsCrossed className="mx-auto size-10 text-muted-foreground" />
-          <h1 className="mt-4 text-xl font-semibold text-foreground">
+      <main className="grid min-h-screen place-items-center bg-background p-6 text-foreground">
+        <div className="surface w-full max-w-md p-8 text-center">
+          <span className="mx-auto grid size-12 place-items-center rounded-full bg-muted text-muted-foreground">
+            <UtensilsCrossed className="size-5" />
+          </span>
+          <h1 className="mt-4 text-xl font-semibold tracking-[-0.015em]">
             {t("restaurant.unavailable")}
           </h1>
-          <p className="mt-2 text-muted-foreground">{error}</p>
+          <p className="mt-2 text-sm leading-6 text-muted-foreground">
+            {error}
+          </p>
+          <div className="mt-6 flex flex-wrap justify-center gap-2">
+            <Button
+              variant="outline"
+              onClick={() => setReloadKey(key => key + 1)}
+            >
+              <RefreshCw className="size-4" />
+              {t("common.retry")}
+            </Button>
+            <Link href="/">
+              <Button>
+                <ArrowLeft className="size-4" />
+                {t("common.home")}
+              </Button>
+            </Link>
+          </div>
         </div>
       </main>
     );
+  }
 
-  if (!restaurant)
+  if (loading || !restaurant) {
     return (
-      <main className="grid min-h-screen place-items-center bg-background dark:bg-gray-950 text-muted-foreground">
-        {t("restaurant.loadingMenu")}
-      </main>
-    );
-
-  return (
-    <main className="min-h-screen bg-background dark:bg-gray-950 p-4 sm:p-8 transition-colors">
-      <div className="mx-auto max-w-6xl">
-        {/* Header */}
-        <header className="flex flex-wrap items-center justify-between gap-4">
+      <main className="min-h-screen bg-background p-4 text-foreground sm:p-8">
+        <div className="mx-auto max-w-6xl">
           <div className="flex items-center gap-3">
-            <span className="grid size-11 place-items-center rounded-2xl bg-slate-900 dark:bg-gray-100 text-white dark:text-gray-900 shadow-lg">
-              <ChefHat className="size-5" />
-            </span>
-            <div>
-              <p className="text-[10px] font-bold uppercase tracking-[.2em] text-primary dark:text-indigo-400">
-                {t("restaurant.digitalMenu")}
-              </p>
-              <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground">
-                {restaurant.name}
-              </h1>
+            <div className="size-11 rounded-full bg-muted" />
+            <div className="space-y-2">
+              <div className="h-3 w-24 rounded bg-muted" />
+              <div className="h-6 w-44 rounded bg-muted" />
             </div>
           </div>
-          <div className="flex items-center">
+          <div className="mt-8 overflow-hidden rounded-xl border border-border bg-card">
+            <div className="aspect-[3/1] w-full bg-muted" />
+            <div className="space-y-3 p-6 sm:p-8">
+              <div className="h-8 w-56 rounded bg-muted" />
+              <div className="h-4 w-full max-w-xl rounded bg-muted" />
+              <div className="h-4 w-2/3 max-w-md rounded bg-muted" />
+            </div>
+          </div>
+          <p className="sr-only">{t("restaurant.loadingMenu")}</p>
+        </div>
+      </main>
+    );
+  }
+
+  const coverImage = restaurant.coverImage;
+  const logo = restaurant.logo;
+
+  return (
+    <main className="min-h-screen bg-background pb-16 text-foreground transition-colors">
+      <header className="sticky top-0 z-40 px-4 pt-4 sm:px-6">
+        <div className="glass mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 rounded-full pl-4 pr-2 sm:pl-5">
+          <Link
+            href="/"
+            className="flex min-w-0 items-center gap-2.5"
+            aria-label={t("common.home")}
+          >
+            <span className="grid size-9 shrink-0 place-items-center overflow-hidden rounded-full bg-primary text-primary-foreground">
+              {logo ? (
+                <img
+                  src={API_BASE_URL + logo}
+                  alt=""
+                  className="size-full object-cover"
+                />
+              ) : (
+                <ChefHat className="size-[18px]" />
+              )}
+            </span>
+            <span className="min-w-0">
+              <span className="block truncate text-sm font-semibold tracking-[-0.015em] sm:text-base">
+                {restaurant.name}
+              </span>
+              <span className="block text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
+                {t("restaurant.digitalMenu")}
+              </span>
+            </span>
+          </Link>
+
+          <div className="flex items-center gap-2">
+            <ThemeToggle subtle />
             <Button
-              variant="ghost"
-              className="relative text-foreground hover:bg-accent"
+              size="sm"
+              className="relative gap-1.5"
               onClick={() => setIsNotebookOpen(true)}
+              aria-label={t("restaurant.yourSelection")}
             >
-              <NotebookPen className="size-5" />
+              <NotebookPen className="size-4" />
+              <span className="hidden sm:inline">
+                {t("restaurant.yourSelection")}
+              </span>
               {notebookCount > 0 && (
-                <span className="absolute -top-1 -right-1 bg-red-500 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center">
+                <span className="grid min-w-5 place-items-center rounded-full bg-destructive px-1.5 py-0.5 text-[11px] font-semibold text-destructive-foreground">
                   {notebookCount}
                 </span>
               )}
             </Button>
-
-            {/* This btn for change lang */}
-
-            {/* <Button variant="ghost" className="mx-2 relative " onClick={toggleDirection}>
-              {direction === "rtl" ? "EN" : "FA"}
-            </Button> */}
           </div>
-        </header>
+        </div>
+      </header>
 
-        {/* Restaurant Card */}
-        <section className="mt-4 overflow-hidden rounded-[32px] bg-card dark:bg-gray-900 shadow-sm border dark:border-gray-800">
-          <div className="relative grid min-h-72 place-items-center bg-gradient-to-br from-emerald-100 via-amber-50 to-indigo-100 dark:from-emerald-900/20 dark:via-amber-900/10 dark:to-indigo-900/20">
-            {restaurant.coverImage ? (
-              <>
-                <img
-                  src={API_BASE_URL + restaurant.coverImage}
-                  className="size-full object-cover"
-                  alt={restaurant.name}
-                />
-                <div className="absolute -bottom-12 left-1/2 -translate-x-1/2">
-                  {restaurant.logo ? (
-                    <img
-                      src={API_BASE_URL + restaurant.logo}
-                      alt={restaurant.name}
-                      className="size-24 rounded-full border-4 border-white dark:border-gray-800 shadow-lg object-cover bg-white dark:bg-gray-800"
-                    />
-                  ) : (
-                    <div className="size-24 rounded-full border-4 border-white dark:border-gray-800 shadow-lg bg-white dark:bg-gray-800 flex items-center justify-center">
-                      <span className="text-3xl font-bold text-slate-500 dark:text-gray-400">
-                        {restaurant.name?.charAt(0) || "R"}
-                      </span>
-                    </div>
-                  )}
-                </div>
-              </>
+      <div className="mx-auto max-w-6xl px-4 pt-8 sm:px-6">
+        {/* Restaurant intro */}
+        <section className="surface overflow-hidden">
+          <div className="relative grid aspect-[16/7] place-items-center overflow-hidden bg-muted sm:aspect-[3/1]">
+            {coverImage ? (
+              <img
+                src={API_BASE_URL + coverImage}
+                className="size-full object-cover"
+                alt={restaurant.name}
+              />
             ) : (
-              <ChefHat className="size-16 text-slate-500 dark:text-gray-400" />
+              <ChefHat className="size-14 text-muted-foreground/70" />
             )}
           </div>
-          <div className="p-6 sm:p-9">
+          <div className="p-6 sm:p-8">
             <div className="flex flex-wrap items-start justify-between gap-4">
-              <div>
-                <h1 className="font-display text-4xl font-semibold tracking-tight text-foreground">
+              <div className="min-w-0">
+                <h1 className="font-display text-3xl font-semibold tracking-[-0.025em] sm:text-4xl">
                   {restaurant.name}
                 </h1>
-                <p className="mt-3 max-w-2xl leading-7 text-muted-foreground">
+                <p className="mt-3 max-w-2xl text-[15px] leading-7 text-muted-foreground">
                   {restaurant.description}
                 </p>
               </div>
-              <Badge className="bg-slate-900 dark:bg-gray-100 text-white dark:text-gray-900 px-3 py-1.5">
-                <Star className="mr-1 size-3.5 fill-current" />{" "}
-                {restaurant.rating.toFixed(1)}
-              </Badge>
+              {restaurant.rating > 0 && (
+                <Badge variant="outline" className="px-3 py-1 text-sm">
+                  <Star className="fill-gold text-gold" />
+                  {restaurant.rating.toFixed(1)}
+                </Badge>
+              )}
             </div>
-            <div className="mt-6 flex flex-wrap gap-5 text-sm text-muted-foreground">
-              <span className="inline-flex items-center gap-2">
-                <MapPin className="size-4" /> {restaurant.address}
-              </span>
-              <a
-                className="inline-flex items-center gap-2 hover:text-foreground"
-                href={`tel:${restaurant.phone}`}
-              >
-                <Phone className="size-4" /> {restaurant.phone}
-              </a>
+            <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2.5 border-t border-border pt-5 text-sm text-muted-foreground">
+              {restaurant.address && (
+                <span className="inline-flex items-center gap-2">
+                  <MapPin className="size-4" />
+                  {restaurant.address}
+                </span>
+              )}
+              {restaurant.phone && (
+                <a
+                  className="inline-flex items-center gap-2 transition-colors hover:text-foreground"
+                  href={`tel:${restaurant.phone}`}
+                >
+                  <Phone className="size-4" />
+                  {restaurant.phone}
+                </a>
+              )}
               <OpeningHours openingHours={restaurant.openingHours} />
             </div>
           </div>
         </section>
 
-        {/* Filter Bar */}
-        <section className="mt-6 space-y-4">
-          <div className="flex items-center gap-3">
-            <div className="relative flex-1 max-w-md">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
+        {/* Search & filters */}
+        <section className="mt-8 space-y-4">
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="relative w-full max-w-md flex-1">
+              <Search className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+              <label htmlFor="menu-search" className="sr-only">
+                {t("restaurant.searchPlaceholder")}
+              </label>
               <input
+                id="menu-search"
                 type="text"
                 placeholder={t("restaurant.searchPlaceholder")}
                 value={searchQuery}
                 onChange={e => setSearchQuery(e.target.value)}
-                className="w-full pl-10 pr-4 py-2.5 rounded-2xl bg-card dark:bg-gray-900 border dark:border-gray-800 shadow-sm text-sm focus:outline-none focus:ring-2 focus:ring-ring placeholder:text-muted-foreground"
+                className="h-11 w-full rounded-full border border-input bg-card pl-11 pr-10 text-sm text-foreground shadow-card outline-none transition-[border-color,box-shadow] placeholder:text-muted-foreground focus:border-[color:var(--brand)] focus:ring-[3px] focus:ring-[color:var(--brand-soft)]"
               />
               {searchQuery && (
                 <button
+                  type="button"
+                  aria-label={t("common.clearFilters")}
                   onClick={() => setSearchQuery("")}
-                  className="absolute right-3 top-1/2 -translate-y-1/2"
+                  className="absolute right-3 top-1/2 grid size-7 -translate-y-1/2 place-items-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground"
                 >
-                  <X className="size-4 text-muted-foreground" />
+                  <X className="size-4" />
                 </button>
               )}
             </div>
 
             <button
+              type="button"
+              aria-expanded={showFilters}
               onClick={() => setShowFilters(!showFilters)}
-              className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl text-sm font-medium transition-colors ${
+              className={`press inline-flex h-11 items-center gap-2 rounded-full border px-5 text-sm font-medium transition-colors ${
                 showFilters || hasActiveFilters
-                  ? "bg-slate-900 dark:bg-gray-100 text-white dark:text-gray-900"
-                  : "bg-card dark:bg-gray-900 text-foreground shadow-sm hover:bg-accent dark:hover:bg-gray-800"
+                  ? "border-transparent bg-primary text-primary-foreground"
+                  : "border-border bg-card text-foreground hover:bg-accent"
               }`}
             >
               <SlidersHorizontal className="size-4" />
               {t("restaurant.filters")}
               {hasActiveFilters && (
-                <span className="ml-1 size-5 rounded-full bg-white/20 dark:bg-gray-900/20 text-xs flex items-center justify-center">
-                  !
-                </span>
+                <span className="size-1.5 rounded-full bg-current" />
               )}
             </button>
 
             {hasActiveFilters && (
               <button
+                type="button"
                 onClick={clearFilters}
-                className="text-sm text-muted-foreground hover:text-foreground transition-colors"
+                className="text-sm font-medium text-brand-text hover:underline"
               >
                 {t("restaurant.clearAll")}
               </button>
             )}
           </div>
 
-          {/* Category Pills */}
-          <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide">
+          <div className="scrollbar-none flex gap-2 overflow-x-auto pb-1">
             <button
+              type="button"
               onClick={() => setSelectedCategory("all")}
-              className={`px-4 py-2 rounded-full text-sm font-medium whitespace-nowrap transition-all ${
+              aria-pressed={selectedCategory === "all"}
+              className={`press shrink-0 rounded-full border px-4 py-2 text-sm font-medium transition-colors ${
                 selectedCategory === "all"
-                  ? "bg-slate-900 dark:bg-gray-100 text-white dark:text-gray-900 shadow-md"
-                  : "bg-card dark:bg-gray-900 text-foreground shadow-sm hover:bg-accent dark:hover:bg-gray-800"
+                  ? "border-transparent bg-primary text-primary-foreground"
+                  : "border-border bg-card text-foreground hover:bg-accent"
               }`}
             >
               {t("restaurant.allItems")}
@@ -365,11 +427,13 @@ export default function RestaurantStorefront() {
             {allCategories.map(cat => (
               <button
                 key={cat.id}
+                type="button"
                 onClick={() => setSelectedCategory(cat.id)}
-                className={`px-4 py-2 rounded-full text-sm font-medium whitespace-nowrap transition-all ${
+                aria-pressed={selectedCategory === cat.id}
+                className={`press shrink-0 rounded-full border px-4 py-2 text-sm font-medium transition-colors ${
                   selectedCategory === cat.id
-                    ? "bg-slate-900 dark:bg-gray-100 text-white dark:text-gray-900 shadow-md"
-                    : "bg-card dark:bg-gray-900 text-foreground shadow-sm hover:bg-accent dark:hover:bg-gray-800"
+                    ? "border-transparent bg-primary text-primary-foreground"
+                    : "border-border bg-card text-foreground hover:bg-accent"
                 }`}
               >
                 {cat.name}
@@ -377,195 +441,202 @@ export default function RestaurantStorefront() {
             ))}
           </div>
 
-          {/* Dietary Filters */}
           {showFilters && (
-            <div className="flex flex-wrap gap-2 p-4 bg-card dark:bg-gray-900 rounded-2xl shadow-sm">
-              <span className="text-xs text-muted-foreground w-full mb-1">
+            <div className="rounded-xl border border-border bg-card p-4 shadow-card">
+              <p className="mb-3 text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
                 {t("restaurant.dietaryPrefs")}
-              </span>
-              <button
-                onClick={() =>
-                  setDietaryFilters(prev => ({
-                    ...prev,
-                    vegetarian: !prev.vegetarian,
-                  }))
-                }
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition-all ${
-                  dietaryFilters.vegetarian
-                    ? "bg-green-100 dark:bg-green-900/50 text-green-700 dark:text-green-300 ring-1 ring-green-200 dark:ring-green-800"
-                    : "bg-slate-100 dark:bg-gray-800 text-slate-600 dark:text-gray-400 hover:bg-slate-200 dark:hover:bg-gray-700"
-                }`}
-              >
-                <Leaf className="size-3" />
-                {t("restaurant.vegetarian")}
-              </button>
-              <button
-                onClick={() =>
-                  setDietaryFilters(prev => ({ ...prev, vegan: !prev.vegan }))
-                }
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition-all ${
-                  dietaryFilters.vegan
-                    ? "bg-green-100 dark:bg-green-900/50 text-green-700 dark:text-green-300 ring-1 ring-green-200 dark:ring-green-800"
-                    : "bg-slate-100 dark:bg-gray-800 text-slate-600 dark:text-gray-400 hover:bg-slate-200 dark:hover:bg-gray-700"
-                }`}
-              >
-                <Leaf className="size-3" />
-                {t("restaurant.vegan")}
-              </button>
-              <button
-                onClick={() =>
-                  setDietaryFilters(prev => ({
-                    ...prev,
-                    glutenFree: !prev.glutenFree,
-                  }))
-                }
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition-all ${
-                  dietaryFilters.glutenFree
-                    ? "bg-amber-100 dark:bg-amber-900/50 text-amber-700 dark:text-amber-300 ring-1 ring-amber-200 dark:ring-amber-800"
-                    : "bg-slate-100 dark:bg-gray-800 text-slate-600 dark:text-gray-400 hover:bg-slate-200 dark:hover:bg-gray-700"
-                }`}
-              >
-                <Wheat className="size-3" />
-                {t("restaurant.glutenFree")}
-              </button>
-              <button
-                onClick={() =>
-                  setDietaryFilters(prev => ({ ...prev, spicy: !prev.spicy }))
-                }
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition-all ${
-                  dietaryFilters.spicy
-                    ? "bg-red-100 dark:bg-red-900/50 text-red-700 dark:text-red-300 ring-1 ring-red-200 dark:ring-red-800"
-                    : "bg-slate-100 dark:bg-gray-800 text-slate-600 dark:text-gray-400 hover:bg-slate-200 dark:hover:bg-gray-700"
-                }`}
-              >
-                <Flame className="size-3" />
-                {t("restaurant.spicy")}
-              </button>
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {(
+                  [
+                    {
+                      key: "vegetarian",
+                      label: t("restaurant.vegetarian"),
+                      icon: Leaf,
+                    },
+                    {
+                      key: "vegan",
+                      label: t("restaurant.vegan"),
+                      icon: Leaf,
+                    },
+                    {
+                      key: "glutenFree",
+                      label: t("restaurant.glutenFree"),
+                      icon: Wheat,
+                    },
+                    {
+                      key: "spicy",
+                      label: t("restaurant.spicy"),
+                      icon: Flame,
+                    },
+                  ] as const
+                ).map(filter => {
+                  const Icon = filter.icon;
+                  const active = dietaryFilters[filter.key];
+                  return (
+                    <button
+                      key={filter.key}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() =>
+                        setDietaryFilters(prev => ({
+                          ...prev,
+                          [filter.key]: !prev[filter.key],
+                        }))
+                      }
+                      className={`press inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
+                        active
+                          ? "border-transparent bg-primary text-primary-foreground"
+                          : "border-border bg-background text-muted-foreground hover:text-foreground"
+                      }`}
+                    >
+                      <Icon className="size-3.5" />
+                      {filter.label}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           )}
         </section>
 
-        {/* Menu Items */}
-        <section className="mt-9 space-y-10">
+        {/* Menu */}
+        <section className="mt-10 space-y-12">
           {filteredMenu.length === 0 ? (
-            <div className="text-center py-16">
-              <UtensilsCrossed className="mx-auto size-12 text-muted-foreground" />
-              <h3 className="mt-4 text-lg font-medium text-foreground">
+            <div className="surface px-6 py-16 text-center">
+              <span className="mx-auto grid size-14 place-items-center rounded-full bg-muted text-muted-foreground">
+                <UtensilsCrossed className="size-6" />
+              </span>
+              <h2 className="mt-4 text-lg font-semibold tracking-[-0.015em]">
                 {t("common.noResults")}
-              </h3>
-              <p className="mt-1 text-sm text-muted-foreground">
+              </h2>
+              <p className="mt-1.5 text-sm text-muted-foreground">
                 {t("restaurant.searchquery")}
               </p>
-              <button
+              <Button
+                variant="outline"
+                size="sm"
+                className="mt-5"
                 onClick={clearFilters}
-                className="mt-4 text-sm text-primary font-medium hover:underline"
               >
                 {t("common.clearFilters")}
-              </button>
+              </Button>
             </div>
           ) : (
             filteredMenu.map(group => (
               <div key={group.category.id}>
-                <div className="flex items-center gap-3 mb-4">
-                  <div className="p-2 pt-4 rounded-xl bg-slate-100/10 dark:bg-gray-800">
+                <div className="mb-5 flex items-start gap-3">
+                  <span className="grid size-11 shrink-0 place-items-center rounded-full bg-brand-soft text-brand-text">
                     <CategoryIcon
-                      animation="pulse"
+                      animation="none"
                       iconName={group.category.icon}
                       size="lg"
                     />
-                  </div>
+                  </span>
                   <div>
-                    <h2 className="font-display text-3xl font-semibold text-foreground">
+                    <h2 className="font-display text-2xl font-semibold tracking-[-0.02em] sm:text-3xl">
                       {group.category.name}
                     </h2>
                     {group.category.description && (
-                      <p className="mt-1 text-muted-foreground">
+                      <p className="mt-1 text-sm leading-6 text-muted-foreground">
                         {group.category.description}
                       </p>
                     )}
                   </div>
                 </div>
-                <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+
+                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                   {group.items.map(item => (
                     <article
                       key={item._id}
-                      className="rounded-[24px] bg-card dark:bg-gray-900 p-4 shadow-sm hover:shadow-md transition-shadow border dark:border-gray-800"
+                      className="surface flex flex-col p-4 transition-shadow duration-200 hover:shadow-lift"
                     >
-                      <div className="grid aspect-[1.35/1] place-items-center overflow-hidden rounded-[17px] bg-slate-100 dark:bg-gray-800">
+                      <div className="grid aspect-[1.4/1] place-items-center overflow-hidden rounded-lg bg-muted">
                         {item.image ? (
                           <img
                             src={API_BASE_URL + item.image}
                             className="size-full object-cover"
                             alt={item.name}
+                            loading="lazy"
                           />
                         ) : (
-                          <UtensilsCrossed className="size-8 text-muted-foreground" />
+                          <UtensilsCrossed className="size-8 text-muted-foreground/70" />
                         )}
                       </div>
-                      <div className="mt-4 flex justify-between gap-3">
-                        <h3 className="font-display text-lg font-semibold text-foreground">
+
+                      <div className="mt-4 flex items-start justify-between gap-3">
+                        <h3 className="text-lg font-semibold leading-snug tracking-[-0.015em]">
                           {item.name}
                         </h3>
-                        <div className="flex flex-col gap-1">
+                        <div className="flex shrink-0 flex-col items-end gap-1">
                           {item.discountPrice ? (
                             <>
-                              <div className="flex items-center gap-2">
-                                <span className="text-sm text-muted-foreground line-through">
+                              <div className="flex items-center gap-1.5">
+                                <span className="text-xs text-muted-foreground line-through">
                                   {price(item.price)}
                                 </span>
-                                <span className="text-xs bg-red-100 dark:bg-red-900/50 text-red-600 dark:text-red-300 px-2 py-0.5 rounded-full font-medium">
+                                <span className="rounded-full bg-destructive/10 px-2 py-0.5 text-[11px] font-semibold text-destructive">
                                   {Math.round(
                                     (1 - item.discountPrice / item.price) * 100
                                   )}
                                   % OFF
                                 </span>
                               </div>
-                              <strong className="text-xl text-foreground">
+                              <strong className="text-lg font-semibold text-brand-text">
                                 {price(item.discountPrice)}
                               </strong>
                             </>
                           ) : (
-                            <strong className="text-xl text-foreground">
+                            <strong className="text-lg font-semibold">
                               {price(item.price)}
                             </strong>
                           )}
                         </div>
                       </div>
+
                       <p className="mt-2 text-sm leading-6 text-muted-foreground">
                         {item.description}
                       </p>
-                      <div className="mt-4 flex flex-wrap gap-2">
-                        {item.isVegetarian && (
-                          <Badge variant="secondary">
-                            {t("restaurant.vegetarian")}
-                          </Badge>
-                        )}
-                        {item.isVegan && (
-                          <Badge variant="secondary">
-                            {t("restaurant.vegan")}
-                          </Badge>
-                        )}
-                        {item.isGlutenFree && (
-                          <Badge variant="secondary">
-                            {t("restaurant.glutenFree")}
-                          </Badge>
-                        )}
-                        {item.preparationTime && (
-                          <Badge variant="secondary">
-                            {item.preparationTime} min
-                          </Badge>
-                        )}
-                        {item.spiceLevel && (
-                          <Badge variant="secondary">
-                            {t(`${"restaurant." + item.spiceLevel}`)}
-                          </Badge>
-                        )}
-                      </div>
-                      <div className="mt-4 flex items-center gap-2 justify-center">
+
+                      {(item.isVegetarian ||
+                        item.isVegan ||
+                        item.isGlutenFree ||
+                        item.preparationTime ||
+                        item.spiceLevel) && (
+                        <div className="mt-4 flex flex-wrap gap-1.5">
+                          {item.isVegetarian && (
+                            <Badge variant="secondary">
+                              {t("restaurant.vegetarian")}
+                            </Badge>
+                          )}
+                          {item.isVegan && (
+                            <Badge variant="secondary">
+                              {t("restaurant.vegan")}
+                            </Badge>
+                          )}
+                          {item.isGlutenFree && (
+                            <Badge variant="secondary">
+                              {t("restaurant.glutenFree")}
+                            </Badge>
+                          )}
+                          {item.preparationTime && (
+                            <Badge variant="secondary">
+                              {item.preparationTime} min
+                            </Badge>
+                          )}
+                          {item.spiceLevel && (
+                            <Badge variant="secondary">
+                              {t(`restaurant.${item.spiceLevel}`)}
+                            </Badge>
+                          )}
+                        </div>
+                      )}
+
+                      <div className="mt-auto pt-5">
                         <Button
                           size="sm"
                           variant="outline"
-                          className="bg-accent/35 border-slate-300 dark:border-gray-700 hover:bg-accent dark:hover:bg-gray-800"
+                          className="w-full"
                           onClick={() => {
                             const notebook = readNotebook();
                             const updated = addNotebookItem(
@@ -581,12 +652,13 @@ export default function RestaurantStorefront() {
                               }
                             );
                             writeNotebook(updated);
+                            setNotebookCount(notebookItemCount(updated));
                             toast.success(
                               t("notebook.addedToast", { name: item.name })
                             );
                           }}
                         >
-                          <Plus className="size-4 mr-1" />
+                          <Plus className="size-4" />
                           {t("restaurant.addToNote")}
                         </Button>
                       </div>
@@ -602,7 +674,13 @@ export default function RestaurantStorefront() {
       <NotebookModal
         restaurantId={restaurant._id}
         isOpen={isNotebookOpen}
-        onClose={() => setIsNotebookOpen(false)}
+        onClose={() => {
+          setIsNotebookOpen(false);
+          const nb = readNotebook();
+          setNotebookCount(
+            nb?.restaurantId == restaurant._id ? notebookItemCount(nb) : 0
+          );
+        }}
       />
     </main>
   );

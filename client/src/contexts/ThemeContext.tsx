@@ -1,10 +1,26 @@
-import React, { createContext, useContext, useEffect, useState } from "react";
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
 
-type Theme = "light" | "dark";
+export type ThemeMode = "light" | "dark" | "system";
+export type ResolvedTheme = "light" | "dark";
+
+const STORAGE_KEY = "swift-theme";
+const LEGACY_STORAGE_KEY = "theme";
 
 interface ThemeContextType {
-  theme: Theme;
-  toggleTheme?: () => void;
+  /** User preference: light, dark, or follow the OS. */
+  theme: ThemeMode;
+  /** The mode actually painted right now. */
+  resolvedTheme: ResolvedTheme;
+  setTheme: (mode: ThemeMode) => void;
+  /** Flips between light and dark from whatever is currently painted. */
+  toggleTheme: () => void;
   switchable: boolean;
 }
 
@@ -12,46 +28,86 @@ const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
 interface ThemeProviderProps {
   children: React.ReactNode;
-  defaultTheme?: Theme;
+  defaultTheme?: ThemeMode;
   switchable?: boolean;
+}
+
+function readStoredMode(): ThemeMode | null {
+  try {
+    const stored = localStorage.getItem(STORAGE_KEY);
+    if (stored === "light" || stored === "dark" || stored === "system") {
+      return stored;
+    }
+    // Migrate the old binary preference once.
+    const legacy = localStorage.getItem(LEGACY_STORAGE_KEY);
+    if (legacy === "light" || legacy === "dark") return legacy;
+  } catch {
+    /* storage unavailable */
+  }
+  return null;
+}
+
+function systemPrefersDark(): boolean {
+  return (
+    typeof window !== "undefined" &&
+    window.matchMedia("(prefers-color-scheme: dark)").matches
+  );
 }
 
 export function ThemeProvider({
   children,
-  defaultTheme = "light",
-  switchable = false,
+  defaultTheme = "system",
+  switchable = true,
 }: ThemeProviderProps) {
-  const [theme, setTheme] = useState<Theme>(() => {
-    if (switchable) {
-      const stored = localStorage.getItem("theme");
-      return (stored as Theme) || defaultTheme;
-    }
-    return defaultTheme;
-  });
+  const [theme, setThemeState] = useState<ThemeMode>(
+    () => readStoredMode() ?? defaultTheme
+  );
+  const [systemDark, setSystemDark] = useState<boolean>(systemPrefersDark);
+
+  // Track OS preference so "system" mode stays live.
+  useEffect(() => {
+    const query = window.matchMedia("(prefers-color-scheme: dark)");
+    const onChange = (event: MediaQueryListEvent) => setSystemDark(event.matches);
+    query.addEventListener("change", onChange);
+    return () => query.removeEventListener("change", onChange);
+  }, []);
+
+  const resolvedTheme: ResolvedTheme =
+    theme === "system" ? (systemDark ? "dark" : "light") : theme;
 
   useEffect(() => {
     const root = document.documentElement;
-    if (theme === "dark") {
-      root.classList.add("dark");
-    } else {
-      root.classList.remove("dark");
+    root.classList.toggle("dark", resolvedTheme === "dark");
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) {
+      meta.setAttribute("content", resolvedTheme === "dark" ? "#0f1714" : "#f2f0eb");
     }
-
-    if (switchable) {
-      localStorage.setItem("theme", theme);
+    try {
+      localStorage.setItem(STORAGE_KEY, theme);
+    } catch {
+      /* storage unavailable */
     }
-  }, [theme, switchable]);
+  }, [theme, resolvedTheme]);
 
-  const toggleTheme = switchable
-    ? () => {
-        setTheme(prev => (prev === "light" ? "dark" : "light"));
-      }
-    : undefined;
+  const setTheme = useCallback((mode: ThemeMode) => {
+    if (switchable) setThemeState(mode);
+  }, [switchable]);
+
+  const toggleTheme = useCallback(() => {
+    if (!switchable) return;
+    setThemeState(prev => {
+      const current = prev === "system" ? (systemDark ? "dark" : "light") : prev;
+      return current === "dark" ? "light" : "dark";
+    });
+  }, [switchable, systemDark]);
+
+  const value = useMemo(
+    () => ({ theme, resolvedTheme, setTheme, toggleTheme, switchable }),
+    [theme, resolvedTheme, setTheme, toggleTheme, switchable]
+  );
 
   return (
-    <ThemeContext.Provider value={{ theme, toggleTheme, switchable }}>
-      {children}
-    </ThemeContext.Provider>
+    <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>
   );
 }
 

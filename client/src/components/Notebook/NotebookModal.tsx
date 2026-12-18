@@ -123,6 +123,7 @@ export function NotebookModal({
         restaurantId,
         items: notebook.items.map(item => ({
           menuItemId: item.menuItemId,
+          name: item.title,
           quantity: item.quantity,
           price: item.price,
         })),
@@ -192,10 +193,10 @@ export function NotebookModal({
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: "100%", opacity: 0 }}
             transition={{ type: "spring", damping: 25, stiffness: 300 }}
-            className="relative w-full sm:max-w-md max-h-[85vh] glass-card bg-white/30 rounded-t-3xl sm:rounded-3xl overflow-hidden mx-0 sm:mx-4 flex flex-col"
+            className="surface relative mx-0 flex max-h-[85vh] w-full flex-col overflow-hidden rounded-t-2xl bg-card sm:mx-4 sm:max-w-md sm:rounded-2xl"
           >
             {/* Header */}
-            <div className="p-5 border-b border-white/20 flex items-center justify-between">
+            <div className="p-5 border-b border-border flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <ShoppingBag className="size-5" />
                 <h2 className="font-semibold text-lg">
@@ -224,7 +225,7 @@ export function NotebookModal({
                       initial={{ opacity: 0, x: -20 }}
                       animate={{ opacity: 1, x: 0 }}
                       exit={{ opacity: 0, x: 20 }}
-                      className="glass rounded-2xl p-4 flex gap-4"
+                      className="flex gap-4 rounded-xl border border-border bg-background p-4"
                     >
                       {item.imageUrl && (
                         <img
@@ -273,7 +274,7 @@ export function NotebookModal({
                       <Button
                         variant="ghost"
                         size="icon"
-                        className="text-red-500 hover:text-red-600 shrink-0 self-start"
+                        className="text-destructive hover:text-destructive shrink-0 self-start"
                         onClick={() => handleQuantityChange(item.menuItemId, 0)}
                       >
                         <Trash2 className="size-4" />
@@ -282,7 +283,7 @@ export function NotebookModal({
                   ))}
 
                   {/* Customer info + order type */}
-                  <div className="space-y-3 pt-4 border-t border-white/20">
+                  <div className="space-y-3 pt-4 border-t border-border">
                     {/* Order type */}
                     <label className="text-sm font-medium">
                       {t("restaurant.orderType")}
@@ -313,7 +314,7 @@ export function NotebookModal({
                         placeholder={t("restaurant.deliveryAddress")}
                         value={deliveryAddress}
                         onChange={e => setDeliveryAddress(e.target.value)}
-                        className="bg-white/50"
+                        className="bg-background"
                         required
                       />
                     )}
@@ -323,21 +324,21 @@ export function NotebookModal({
                       onChange={e => setCustomerName(e.target.value)}
                       placeholder={t("restaurant.yourName")}
                       required
-                      className="bg-white/50"
+                      className="bg-background"
                     />
                     <Input
                       value={phoneNumber}
                       onChange={e => validatePhone(e.target.value)}
                       placeholder={t("restaurant.phone")}
                       required
-                      className="bg-white/50"
+                      className="bg-background"
                     />
                     {deliveryOption === "dine-in" && (
                       <Input
                         value={tableNumber}
                         onChange={e => setTableNumber(e.target.value)}
                         placeholder={t("restaurant.tableNumber")}
-                        className="bg-white/50"
+                        className="bg-background"
                         required
                       />
                     )}
@@ -346,7 +347,7 @@ export function NotebookModal({
                       value={notes}
                       onChange={e => setNotes(e.target.value)}
                       placeholder={t("restaurant.specialNotes")}
-                      className="bg-white/50 min-h-[60px]"
+                      className="bg-background min-h-[60px]"
                     />
                   </div>
                 </>
@@ -355,7 +356,7 @@ export function NotebookModal({
 
             {/* Footer */}
             {notebook && notebook.items.length > 0 && (
-              <div className="p-5 border-t border-white/20 space-y-3">
+              <div className="p-5 border-t border-border space-y-3">
                 <div className="flex justify-between text-lg font-semibold">
                   <span>{t("restaurant.total")}</span>
                   <span>{price(total)}</span>

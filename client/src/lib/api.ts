@@ -24,6 +24,22 @@ export type Order = {
   status: string;
   createdAt: string;
 };
+export type CreateOrderInput = {
+  restaurantId: string;
+  items: {
+    menuItemId: string;
+    quantity: number;
+    price: number;
+    name?: string;
+  }[];
+  customerName?: string;
+  tableNumber?: string;
+  notes?: string;
+  phone: string;
+  deliveryOption?: "dine-in" | "delivery";
+  deliveryAddress?: string;
+};
+
 export type Payment = {
   method: string;
   status: string;
@@ -215,13 +231,11 @@ export const api = {
       method: "POST",
       body: JSON.stringify(data),
     }),
-  updateRestaurant: (id: string, data: Partial<Restaurant>) => {
-    console.log(data);
+  updateRestaurant: (id: string, data: Partial<Restaurant>) =>
     request<Restaurant>(`/api/restaurant/${id}`, {
       method: "PUT",
       body: JSON.stringify(data),
-    });
-  },
+    }),
 
   categories: (restaurantId: string) =>
     request<Category[]>(
@@ -271,7 +285,7 @@ export const api = {
     request<MenuItem>(`/api/restaurant/menu-items/${id}/toggle-availability`, {
       method: "PUT",
     }),
-  createOrder: (data: Order) =>
+  createOrder: (data: CreateOrderInput) =>
     request<Order>("/api/orders", {
       method: "POST",
       body: JSON.stringify(data),
@@ -300,9 +314,8 @@ export const api = {
       `/api/orders/restaurant/${restaurantId}${qs ? `?${qs}` : ""}`
     );
   },
-  getOrderPublic: (orderId: string) => {
-    return request<{ orders: Order }>(`/api/orders/public/${orderId}`);
-  },
+  getOrderPublic: (orderId: string) =>
+    request<Order>(`/api/orders/public/${orderId}`),
 
   // Owner: Get single order
   getOrder: (orderId: string) => request(`/orders/${orderId}`),

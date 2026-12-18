@@ -2,7 +2,7 @@ import { api, type Category } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 const API_BASE_URL = import.meta.env.VITE_API_URL.replace(/\/$/, "");
-import { CirclePlus, Pencil, Trash2 } from "lucide-react";
+import { CirclePlus, Pencil, Trash2, X } from "lucide-react";
 import { FormEvent, useRef, useState } from "react";
 import { toast } from "sonner";
 import { IconPicker } from "@/components/owner/IconPicker";
@@ -10,8 +10,6 @@ import { useLocale } from "@/contexts/LocaleContext";
 
 const errorMessage = (error: unknown) =>
   error instanceof Error ? error.message : "Something went wrong.";
-const glass =
-  "rounded-[26px] border border-white/70 bg-white/70 shadow-[0_16px_45px_rgba(74,71,113,.10)] backdrop-blur-xl";
 
 export default function CategoryManager({
   restaurantId,
@@ -30,7 +28,6 @@ export default function CategoryManager({
   const [selectedIcon, setSelectedIcon] = useState("UtensilsCrossed");
   const { t } = useLocale();
 
-  // Edit modal state
   const [editingCategory, setEditingCategory] = useState<Category | null>(null);
   const [editName, setEditName] = useState("");
   const [editDescription, setEditDescription] = useState("");
@@ -46,8 +43,7 @@ export default function CategoryManager({
       toast.error("Please select a valid image file (JPEG, PNG, WebP, GIF)");
       return;
     }
-    const maxSize = 5 * 1024 * 1024;
-    if (file.size > maxSize) {
+    if (file.size > 5 * 1024 * 1024) {
       toast.error("File size must be less than 5MB");
       return;
     }
@@ -57,34 +53,29 @@ export default function CategoryManager({
   async function add(event: FormEvent) {
     event.preventDefault();
     try {
-      const formData = new FormData();
       if (imageFile) {
+        const formData = new FormData();
         formData.append("image", imageFile);
         formData.append("kind", "category");
-        api
-          .uploadImage(formData)
-          .then(async url => {
-            await api.createCategory(restaurantId, {
-              name,
-              description,
-              image: url.url,
-              icon: selectedIcon,
-              order: categories.length,
-            });
-            setName("");
-            setDescription("");
-            setSelectedIcon("UtensilsCrossed");
-            setImageFile(null);
-            await refresh();
-          })
-          .catch(e => console.log(e));
+        const url = await api.uploadImage(formData);
+        await api.createCategory(restaurantId, {
+          name,
+          description,
+          image: url.url,
+          icon: selectedIcon,
+          order: categories.length,
+        });
+        setName("");
+        setDescription("");
+        setSelectedIcon("UtensilsCrossed");
+        setImageFile(null);
+        await refresh();
       }
     } catch (error) {
       setError(errorMessage(error));
     }
   }
 
-  // Open edit modal
   const startEdit = (category: Category) => {
     setEditingCategory(category);
     setEditName(category.name);
@@ -94,12 +85,11 @@ export default function CategoryManager({
     setEditKeepImage(true);
   };
 
-  // Submit edit
   const handleEditSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (!editingCategory) return;
     try {
-      let imageUrl = editingCategory.image; // keep existing by default
+      let imageUrl = editingCategory.image;
       if (!editKeepImage && editImageFile) {
         const formData = new FormData();
         formData.append("image", editImageFile);
@@ -125,15 +115,15 @@ export default function CategoryManager({
   };
 
   return (
-    <section className={`${glass} mt-auto max-w-7xl p-6`}>
-      <h2 className="font-display text-2xl font-semibold">
+    <section className="surface mt-5 p-6 sm:p-8">
+      <h2 className="font-display text-2xl font-semibold tracking-[-0.02em]">
         {t("owner.categories.title")}
       </h2>
-      <form onSubmit={add} className="mt-5 grid grid-cols-2 gap-4">
+      <form onSubmit={add} className="mt-5 grid gap-3 sm:grid-cols-2">
         <Input
           value={name}
           onChange={event => setName(event.target.value)}
-          placeholder={t("owner.categories.title")}
+          placeholder={t("owner.categories.name")}
           required
         />
         <Input
@@ -147,70 +137,107 @@ export default function CategoryManager({
           type="file"
           accept="image/*"
           onChange={handleFileChange}
-          className="rounded-md border p-3"
           required
+          aria-label={t("owner.categories.title")}
+          className="rounded-xl border border-input bg-background p-2.5 text-sm text-muted-foreground file:mr-3 file:rounded-full file:border-0 file:bg-brand-soft file:px-3.5 file:py-1.5 file:text-xs file:font-semibold file:text-brand-text"
         />
-        <div className="col-span-2">
+        <div className="sm:row-span-1">
           <IconPicker
             value={selectedIcon}
             onChange={iconName => setSelectedIcon(iconName)}
           />
         </div>
-        <Button className="p-6">
-          <CirclePlus className=" " />
-          {t("owner.categories.add")}
-        </Button>
+        <div className="sm:col-span-2">
+          <Button type="submit">
+            <CirclePlus className="size-4" />
+            {t("owner.categories.add")}
+          </Button>
+        </div>
       </form>
-      {error && <p className="mt-3 text-sm text-rose-700">{error}</p>}
-      <div className="mt-5 space-y-2 grid grid-cols-2 gap-4">
-        {categories.map(category => (
-          <div
-            className="grid grid-cols-2 gap-4 justify-items-center rounded-2xl bg-white/70 p-4"
-            key={category._id}
-          >
-            <img
-              width="100"
-              className="col-span-2"
-              src={API_BASE_URL + category.image}
-              alt="not load"
-            />
-            <strong>{category.name}</strong>
-            <div className="flex gap-2">
+      {error && (
+        <p role="alert" className="mt-3 text-sm text-destructive">
+          {error}
+        </p>
+      )}
+
+      {categories.length === 0 ? (
+        <p className="mt-8 text-center text-sm text-muted-foreground">
+          {t("common.noResults")}
+        </p>
+      ) : (
+        <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {categories.map(category => (
+            <div
+              className="rounded-xl border border-border bg-background p-4"
+              key={category._id}
+            >
+              {category.image && (
+                <img
+                  className="mb-3 aspect-video w-full rounded-lg object-cover"
+                  src={API_BASE_URL + category.image}
+                  alt={category.name}
+                />
+              )}
+              <div className="flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <strong className="block truncate text-sm">
+                    {category.name}
+                  </strong>
+                  {category.description && (
+                    <p className="mt-0.5 line-clamp-1 text-xs text-muted-foreground">
+                      {category.description}
+                    </p>
+                  )}
+                </div>
+                <div className="flex shrink-0 items-center gap-1">
+                  <Button
+                    size="icon-sm"
+                    variant="ghost"
+                    aria-label={t("owner.categories.edit")}
+                    onClick={() => startEdit(category)}
+                  >
+                    <Pencil className="size-4 text-brand-text" />
+                  </Button>
+                  <Button
+                    size="icon-sm"
+                    variant="ghost"
+                    aria-label={t("common.delete")}
+                    onClick={async () => {
+                      try {
+                        if (category?._id) {
+                          await api.deleteCategory(restaurantId, category._id);
+                          await refresh();
+                        }
+                      } catch (error) {
+                        setError(errorMessage(error));
+                      }
+                    }}
+                  >
+                    <Trash2 className="size-4 text-destructive" />
+                  </Button>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {editingCategory && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm">
+          <div className="surface w-full max-w-md p-6">
+            <div className="mb-4 flex items-center justify-between gap-3">
+              <h3 className="text-lg font-semibold">
+                {t("owner.categories.edit")}
+              </h3>
               <Button
-                size="icon"
                 variant="ghost"
-                onClick={() => startEdit(category)}
+                size="icon-sm"
+                onClick={() => setEditingCategory(null)}
+                aria-label={t("owner.categories.cancel")}
               >
-                <Pencil className="size-4 text-blue-600" />
-              </Button>
-              <Button
-                size="icon"
-                variant="ghost"
-                onClick={async () => {
-                  try {
-                    if (category?._id) {
-                      await api.deleteCategory(restaurantId, category._id);
-                      await refresh();
-                    }
-                  } catch (error) {
-                    setError(errorMessage(error));
-                  }
-                }}
-              >
-                <Trash2 className="size-4 text-rose-600" />
+                <X className="size-4" />
               </Button>
             </div>
-          </div>
-        ))}
-      </div>
-
-      {/* Edit Category Modal */}
-      {editingCategory && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm">
-          <div className={`${glass} w-full max-w-md p-6`}>
-            <h3 className="text-lg font-semibold mb-4">
-              {t("owner.categories.edit")}
-            </h3>
             <form onSubmit={handleEditSubmit} className="space-y-4">
               <Input
                 value={editName}
@@ -243,19 +270,18 @@ export default function CategoryManager({
                   type="file"
                   accept="image/*"
                   onChange={e => setEditImageFile(e.target.files?.[0] || null)}
-                  className="rounded-md border p-2 w-full"
+                  className="w-full rounded-xl border border-input bg-background p-2 text-sm"
                 />
               )}
               <div className="flex justify-end gap-3">
                 <Button
+                  type="button"
                   variant="outline"
                   onClick={() => setEditingCategory(null)}
                 >
                   {t("owner.categories.cancel")}
                 </Button>
-                <Button type="submit">
-                  {t("owner.categories.update")}
-                </Button>
+                <Button type="submit">{t("owner.categories.update")}</Button>
               </div>
             </form>
           </div>

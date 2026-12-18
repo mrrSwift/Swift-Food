@@ -2,14 +2,14 @@ import { api } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { ArrowLeft, ChefHat, LockKeyhole } from "lucide-react";
 import { FormEvent, useEffect, useState } from "react";
-import { Link, useLocation } from "wouter";
+import { Link } from "wouter";
 import { navigate } from "wouter/use-browser-location";
 import { useLocale } from "@/contexts/LocaleContext";
 
 export default function OwnerLogin() {
-  const [, setLocation] = useLocation();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -37,16 +37,12 @@ export default function OwnerLogin() {
       if (session.user.role === "admin") {
         if (session.user.mustChangePassword) {
           navigate("/change-password");
-        } else if (session.user.role === "admin") {
-          navigate("/admin");
         } else {
-          navigate("/dashboard");
+          navigate("/admin");
         }
       } else if (session.user.role === "r_owner") {
-        localStorage.setItem("restaurant-token", session.token);
         localStorage.setItem("restaurant-mustChangePassword", "false");
-        localStorage.setItem("restaurant-user", JSON.stringify(session.user));
-        navigate("/owner"); // or your owner dashboard path
+        navigate("/owner");
       } else {
         throw new Error("This account is not a restaurant owner.");
       }
@@ -56,60 +52,75 @@ export default function OwnerLogin() {
       setSubmitting(false);
     }
   }
+
   return (
-    <main className="grid min-h-screen place-items-center bg-[#f6f5fb] p-5">
-      <section className="w-full max-w-md rounded-[30px] bg-white p-8 shadow-xl">
+    <main className="relative grid min-h-screen place-items-center bg-background p-5 text-foreground">
+      <div className="absolute right-4 top-4 sm:right-6 sm:top-6">
+        <ThemeToggle />
+      </div>
+
+      <section className="surface w-full max-w-md p-8 sm:p-9">
         <Link
           href="/"
-          className="inline-flex items-center gap-2 text-sm text-slate-500 hover:text-slate-900"
+          className="inline-flex items-center gap-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
         >
-          <ArrowLeft className="size-4" /> {t("owner.login.backToRest")}
+          <ArrowLeft className="size-4" />
+          {t("owner.login.backToRest")}
         </Link>
-        <span className="mt-8 grid size-12 place-items-center rounded-2xl bg-slate-900 text-white">
-          <ChefHat />
+
+        <span className="mt-8 grid size-12 place-items-center rounded-full bg-primary text-primary-foreground">
+          <ChefHat className="size-5" />
         </span>
-        <p className="mt-6 text-xs font-semibold uppercase tracking-widest text-slate-500">
+        <p className="mt-6 text-xs font-semibold uppercase tracking-[0.16em] text-brand-text">
           {t("owner.login.ownerSpace")}
         </p>
-        <h1 className="mt-2 font-display text-3xl font-semibold text-slate-900">
+        <h1 className="font-display mt-2 text-3xl font-semibold tracking-[-0.025em]">
           {t("owner.login.signIn")}
         </h1>
-        <p className="mt-2 text-sm text-slate-500">
+        <p className="mt-2 text-sm leading-6 text-muted-foreground">
           {t("owner.login.useRest")}
         </p>
-        <form onSubmit={submit} className="mt-7 space-y-4">
-          <div>
+
+        <form onSubmit={submit} className="mt-7 space-y-4" noValidate>
+          <div className="space-y-2">
             <Label htmlFor="email">{t("owner.settings.email")}</Label>
             <Input
               id="email"
               type="email"
+              autoComplete="email"
               required
               value={email}
               onChange={event => setEmail(event.target.value)}
-              className="mt-2 h-11"
             />
           </div>
-          <div>
+          <div className="space-y-2">
             <Label htmlFor="password">{t("owner.settings.pass")}</Label>
             <Input
               id="password"
               type="password"
+              autoComplete="current-password"
               required
               value={password}
               onChange={event => setPassword(event.target.value)}
-              className="mt-2 h-11"
             />
           </div>
+
           {error && (
-            <p className="rounded-lg bg-rose-50 p-3 text-sm text-rose-700">
+            <p
+              role="alert"
+              className="rounded-lg border border-destructive/25 bg-destructive/8 px-3.5 py-3 text-sm text-destructive"
+            >
               {error}
             </p>
           )}
+
           <Button
+            type="submit"
+            size="lg"
             disabled={submitting}
-            className="h-12 w-full rounded-xl bg-slate-900 text-white hover:bg-slate-800"
+            className="w-full"
           >
-            <LockKeyhole className="mr-2 size-4" />{" "}
+            <LockKeyhole className="size-4" />
             {submitting ? t("owner.login.signing") : t("owner.login.signIn")}
           </Button>
         </form>

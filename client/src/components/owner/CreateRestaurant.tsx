@@ -17,8 +17,6 @@ const week = [
 ];
 const errorMessage = (error: unknown) =>
   error instanceof Error ? error.message : "Something went wrong.";
-const glass =
-  "rounded-[26px] border border-white/70 bg-white/70 shadow-[0_16px_45px_rgba(74,71,113,.10)] backdrop-blur-xl";
 
 export default function CreateRestaurant({
   done,
@@ -36,12 +34,16 @@ export default function CreateRestaurant({
   });
   const { t } = useLocale();
   const [error, setError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
   const field =
     (key: keyof typeof form) =>
     (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
       setForm({ ...form, [key]: event.target.value });
+
   async function submit(event: FormEvent) {
     event.preventDefault();
+    setSubmitting(true);
+    setError("");
     try {
       await api.createRestaurant({
         ...form,
@@ -50,29 +52,36 @@ export default function CreateRestaurant({
           .split(",")
           .map(value => value.trim())
           .filter(Boolean),
-        openingHours: week.map(day => ({ day, open: "11:00", close: "22:00" })),
+        openingHours: week.map(day => ({
+          day,
+          open: "11:00",
+          close: "22:00",
+        })),
         theme: {
-          primaryColor: "#3a497e",
-          backgroundColor: "#f6f6fc",
-          cardColor: "#ffffffc2",
-          textColor: "#1b1f2b",
-          accentColor: "#e8ecfd",
-          foreground: "#22283a",
-          border: "#d9dae4bd",
+          primaryColor: "#00754a",
+          backgroundColor: "#f2f0eb",
+          cardColor: "#ffffff",
+          textColor: "#22201c",
+          accentColor: "#e3ece7",
+          foreground: "#6b6458",
+          border: "rgba(34, 32, 28, 0.12)",
         },
       });
       await done();
     } catch (error) {
       setError(errorMessage(error));
+    } finally {
+      setSubmitting(false);
     }
   }
+
   return (
-    <form onSubmit={submit} className={`${glass} mt-7 max-w-3xl p-6 sm:p-8`}>
-      <p className="text-xs font-bold uppercase tracking-[.18em] text-indigo-500">
-        {t('owner.newLocation')}
+    <form onSubmit={submit} className="surface mt-7 max-w-3xl p-6 sm:p-8">
+      <p className="text-xs font-semibold uppercase tracking-[0.16em] text-brand-text">
+        {t("owner.newLocation")}
       </p>
-      <h2 className="mt-2 font-display text-3xl font-semibold">
-        {t('owner.createRestaurant')}
+      <h2 className="font-display mt-2 text-3xl font-semibold tracking-[-0.025em]">
+        {t("owner.createRestaurant")}
       </h2>
       <div className="mt-6 grid gap-4 sm:grid-cols-2">
         {(
@@ -84,21 +93,24 @@ export default function CreateRestaurant({
             type={key === "email" ? "email" : "text"}
             value={form[key]}
             onChange={field(key)}
-            placeholder={t('owner.settings.' + key)}
-            className="h-11 rounded-xl bg-white/80"
+            placeholder={t("owner.settings." + key)}
           />
         ))}
         <Textarea
           required
           value={form.description}
           onChange={field("description")}
-          placeholder={t('owner.settings.description')}
-          className="min-h-28 rounded-xl bg-white/80 sm:col-span-2"
+          placeholder={t("owner.settings.description")}
+          className="min-h-28 sm:col-span-2"
         />
       </div>
-      {error && <p className="mt-4 text-sm text-rose-700">{error}</p>}
-      <Button className="mt-6 h-11 rounded-xl bg-slate-900 px-6 text-white">
-        {t('owner.settings.createBtn')}
+      {error && (
+        <p role="alert" className="mt-4 text-sm text-destructive">
+          {error}
+        </p>
+      )}
+      <Button className="mt-6 h-11 px-6" disabled={submitting}>
+        {t("owner.createBtn")}
       </Button>
     </form>
   );

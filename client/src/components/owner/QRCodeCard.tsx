@@ -35,13 +35,18 @@ export function QRCodeCard({ restaurantId, restaurantName }: QRCodeCardProps) {
   };
 
   return (
-    <div className="glass-card rounded-2xl p-6 text-center space-y-4">
-      <h3 className="font-semibold text-lg">{t("owner.qrcode.title")}</h3>
+    <div className="surface space-y-4 p-6 text-center">
+      <h3 className="text-lg font-semibold tracking-[-0.015em]">
+        {t("owner.qrcode.title")}
+      </h3>
       <p className="text-sm text-muted-foreground">
         {t("owner.qrcode.subtitle")}
       </p>
 
-      <div ref={qrRef} className="inline-block bg-white p-4 rounded-2xl shadow-sm">
+      <div
+        ref={qrRef}
+        className="inline-block rounded-xl bg-white p-4 shadow-card"
+      >
         <QRCode
           value={publicUrl}
           size={200}
@@ -51,24 +56,24 @@ export function QRCodeCard({ restaurantId, restaurantName }: QRCodeCardProps) {
         />
       </div>
 
-      <p className="text-xs text-muted-foreground break-all">{publicUrl}</p>
+      <p className="break-all text-xs text-muted-foreground">{publicUrl}</p>
 
-      <div className="flex justify-center gap-2">
+      <div className="flex flex-wrap justify-center gap-2">
         <Button size="sm" variant="outline" onClick={downloadQR}>
-          <Download className="size-4 mr-1" /> {t("owner.qrcode.download")}
+          <Download className="size-4" /> {t("owner.qrcode.download")}
         </Button>
         <Button size="sm" variant="outline" onClick={() => window.print()}>
-          <Printer className="size-4 mr-1" /> {t("owner.qrcode.print")}
+          <Printer className="size-4" /> {t("owner.qrcode.print")}
         </Button>
         <Button
           size="sm"
           variant="outline"
           onClick={() => {
             navigator.clipboard.writeText(publicUrl);
-            toast.success(t('owner.qrcode.copied'))
+            toast.success(t("owner.qrcode.copied"));
           }}
         >
-          <Share2 className="size-4 mr-1" /> {t("owner.qrcode.copy")}
+          <Share2 className="size-4" /> {t("owner.qrcode.copy")}
         </Button>
       </div>
     </div>

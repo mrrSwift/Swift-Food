@@ -6,9 +6,7 @@ import {
   type Restaurant,
 } from "@/lib/api";
 import { Badge } from "@/components/ui/badge";
-
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-
 import {
   ClipboardList,
   Clock,
@@ -34,8 +32,6 @@ import { useLocale } from "@/contexts/LocaleContext";
 
 const errorMessage = (error: unknown) =>
   error instanceof Error ? error.message : "Something went wrong.";
-const glass =
-  "rounded-[26px] border border-white/70 bg-white/70 shadow-[0_16px_45px_rgba(74,71,113,.10)] backdrop-blur-xl";
 
 export default function RestaurantDashboard({
   restaurant,
@@ -60,81 +56,90 @@ export default function RestaurantDashboard({
       setCategories(categoryData);
       setItems(itemData);
       setOverview(overviewData);
-
     } catch (error) {
       setError(errorMessage(error));
     }
   };
 
- 
   useEffect(() => {
     void refresh();
   }, [restaurant]);
+
   return (
     <Tabs defaultValue="overview" className="mt-7">
-      <TabsList className="h-auto rounded-2xl bg-white/70 p-1.5">
-        <TabsTrigger value="overview" className="rounded-xl px-4">
+      <TabsList>
+        <TabsTrigger value="overview">
           <LayoutDashboard />
           {t("owner.tabs.overview")}
         </TabsTrigger>
-        <TabsTrigger value="settings" className="rounded-xl px-4">
+        <TabsTrigger value="settings">
           <Settings2 />
           {t("owner.tabs.settings")}
         </TabsTrigger>
-        <TabsTrigger value="categories" className="rounded-xl px-4">
+        <TabsTrigger value="categories">
           <Tags />
           {t("owner.tabs.categories")}
         </TabsTrigger>
-        <TabsTrigger value="menu" className="rounded-xl px-4">
+        <TabsTrigger value="menu">
           <UtensilsCrossed />
           {t("owner.tabs.menu")}
         </TabsTrigger>
-        <TabsTrigger value="orders" className="rounded-xl px-4">
-          <ClipboardList className="size-4 mr-2" />
+        <TabsTrigger value="orders">
+          <ClipboardList />
           {t("owner.tabs.orders")}
         </TabsTrigger>
-        <TabsTrigger value="qrcode" className="rounded-xl px-4">
-          <QrCode className="size-4 mr-2" />
+        <TabsTrigger value="qrcode">
+          <QrCode />
           {t("owner.tabs.qrcode")}
         </TabsTrigger>
-        <TabsTrigger value="theme" className="rounded-xl px-4">
-          <Palette className="size-4 mr-2" />
+        <TabsTrigger value="theme">
+          <Palette />
           {t("owner.tabs.theme")}
         </TabsTrigger>
       </TabsList>
-      {error && <p className="mt-4 text-sm text-rose-700">{error}</p>}
+
+      {error && (
+        <p
+          role="alert"
+          className="mt-4 rounded-lg border border-destructive/25 bg-destructive/8 px-4 py-3 text-sm text-destructive"
+        >
+          {error}
+        </p>
+      )}
+
       <TabsContent value="overview">
-        <section className={`${glass} mt-5 p-6 sm:p-8`}>
+        <section className="surface mt-5 p-6 sm:p-8">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
-              <p className="text-xs font-bold uppercase tracking-[.18em] text-indigo-500">
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-brand-text">
                 {t("owner.overview.liveOverview")}
               </p>
-              <h2 className="mt-2 font-display text-4xl font-semibold tracking-tight">
+              <h2 className="font-display mt-2 text-3xl font-semibold tracking-[-0.025em] sm:text-4xl">
                 {restaurant.name}
               </h2>
-              <p className="mt-3 max-w-xl text-slate-500">
+              <p className="mt-3 max-w-xl text-[15px] leading-7 text-muted-foreground">
                 {restaurant.description}
               </p>
             </div>
-
-            <Badge
-              className={
-                restaurant.isActive
-                  ? "rounded-full bg-emerald-600 px-3 py-1"
-                  : "rounded-full bg-slate-500 px-3 py-1"
-              }
-            >
-              {restaurant.isActive ? t("admin.restaurants.active") : t("admin.restaurants.inactive")}
-            </Badge>
-            <Link
-              href={"/r/" + restaurant._id}
-              className="inline-flex items-center gap-2 text-sm text-slate-500 hover:text-slate-900"
-            >
-              {t("owner.overview.restaurantLink")}
-            </Link>
+            <div className="flex flex-wrap items-center gap-3">
+              <Badge
+                variant={restaurant.isActive ? "default" : "secondary"}
+                className="px-3 py-1"
+              >
+                {restaurant.isActive
+                  ? t("admin.restaurants.active")
+                  : t("admin.restaurants.inactive")}
+              </Badge>
+              <Link
+                href={"/r/" + restaurant._id}
+                className="inline-flex items-center gap-2 text-sm font-medium text-brand-text hover:underline"
+              >
+                {t("owner.overview.restaurantLink")}
+              </Link>
+            </div>
           </div>
-          <div className="mt-8 grid gap-4 grid-cols-2 sm:grid-cols-3 lg:grid-cols-5">
+
+          <div className="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
             <Stat
               label={t("owner.overview.categories")}
               value={overview?.categories ?? 0}
@@ -150,7 +155,6 @@ export default function RestaurantDashboard({
               value={overview?.availableItems ?? 0}
               icon={<ListPlus />}
             />
-            {/* 🆕 New stats */}
             <Stat
               label={t("owner.overview.totalOrders")}
               value={overview?.totalOrders ?? 0}
@@ -164,9 +168,11 @@ export default function RestaurantDashboard({
           </div>
         </section>
       </TabsContent>
+
       <TabsContent value="settings">
         <SettingsForm restaurant={restaurant} done={refreshRestaurants} />
       </TabsContent>
+
       <TabsContent value="categories">
         <CategoryManager
           restaurantId={restaurant._id}
@@ -174,6 +180,7 @@ export default function RestaurantDashboard({
           refresh={refresh}
         />
       </TabsContent>
+
       <TabsContent value="menu">
         <MenuManager
           restaurantId={restaurant._id}
@@ -182,23 +189,26 @@ export default function RestaurantDashboard({
           refresh={refresh}
         />
       </TabsContent>
+
       <TabsContent value="orders">
         <OrdersManager restaurantId={restaurant._id} />
       </TabsContent>
+
       <TabsContent value="qrcode">
-        <div className="mt-5 max-w-md mx-auto">
+        <div className="mx-auto mt-5 max-w-md">
           <QRCodeCard
             restaurantId={restaurant._id}
             restaurantName={restaurant.name}
           />
         </div>
       </TabsContent>
+
       <TabsContent value="theme">
         <div className="mt-5">
           <ThemeEditor
             restaurantId={restaurant._id}
             initialTheme={restaurant.theme}
-            onSaved={() => refresh()}
+            onSaved={() => void refreshRestaurants()}
           />
         </div>
       </TabsContent>

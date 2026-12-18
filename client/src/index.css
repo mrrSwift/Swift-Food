@@ -4,10 +4,21 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Lora", "Iowan Old Style", Georgia, serif;
+
+  --radius-sm: 0.5rem;
+  --radius-md: 0.625rem;
+  --radius-lg: 0.75rem;
+  --radius-xl: 0.875rem;
+  --radius-2xl: 1rem;
+  --radius-3xl: 1.25rem;
+
+  --shadow-card: var(--elev-1);
+  --shadow-lift: var(--elev-2);
+  --shadow-float: var(--elev-float);
+  --shadow-glass: var(--glass-shadow);
+
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -27,6 +38,13 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-brand: var(--brand);
+  --color-brand-text: var(--brand-text);
+  --color-brand-soft: var(--brand-soft);
+  --color-brand-wash: var(--brand-wash);
+  --color-house: var(--house);
+  --color-gold: var(--gold);
+  --color-canvas-2: var(--canvas-2);
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
   --color-chart-3: var(--chart-3);
@@ -42,70 +60,119 @@
   --color-sidebar-ring: var(--sidebar-ring);
 }
 
+/* ------------------------------------------------------------------
+   Design tokens — derived from DESIGN.md
+   Warm cream canvas, four-tier green brand system, gold for status
+   moments only, espresso-dark bookends. The brand hue is a live
+   custom property moved by the restaurant/admin brand picker.
+   ------------------------------------------------------------------ */
 :root {
-  --primary: oklch(0.42 0.09 270);
-  --primary-foreground: oklch(0.99 0.005 270);
-  --sidebar-primary: oklch(0.42 0.09 270);
-  --sidebar-primary-foreground: oklch(0.99 0.005 270);
-  --chart-1: oklch(0.67 0.08 267);
-  --chart-2: oklch(0.72 0.08 170);
-  --chart-3: oklch(0.75 0.1 80);
-  --chart-4: oklch(0.61 0.13 10);
-  --chart-5: oklch(0.54 0.11 303);
-  --radius: 1rem;
-  --background: oklch(0.974 0.008 285);
-  --foreground: oklch(0.24 0.025 270);
-  --card: oklch(1 0 0 / 76%);
-  --card-foreground: oklch(0.24 0.025 270);
-  --popover: oklch(0.985 0.007 285 / 94%);
-  --popover-foreground: oklch(0.24 0.025 270);
-  --secondary: oklch(0.955 0.015 280);
-  --secondary-foreground: oklch(0.36 0.03 270);
-  --muted: oklch(0.95 0.012 285);
-  --muted-foreground: oklch(0.54 0.025 275);
-  --accent: oklch(0.945 0.024 277);
-  --accent-foreground: oklch(0.28 0.035 270);
-  --destructive: oklch(0.577 0.245 27.325);
-  --destructive-foreground: oklch(0.985 0 0);
-  --border: oklch(0.89 0.014 280 / 74%);
-  --input: oklch(0.89 0.014 280 / 80%);
-  --ring: oklch(0.56 0.1 270);
-  --sidebar: oklch(0.97 0.01 285 / 90%);
-  --sidebar-foreground: oklch(0.24 0.025 270);
-  --sidebar-accent: oklch(1 0 0 / 65%);
-  --sidebar-accent-foreground: oklch(0.24 0.025 270);
-  --sidebar-border: oklch(0.88 0.012 280 / 62%);
-  --sidebar-ring: oklch(0.56 0.1 270);
+  color-scheme: light;
+
+  --brand: #00754a;
+  --on-brand: #ffffff;
+  --brand-strong: color-mix(in oklab, var(--brand) 78%, #05130e);
+  --brand-text: color-mix(in oklab, var(--brand) 82%, #04120d);
+  --brand-soft: color-mix(in oklab, var(--brand) 11%, transparent);
+  --brand-wash: color-mix(in oklab, var(--brand) 7%, #fffdf8);
+  --house: color-mix(in oklab, var(--brand) 26%, #12201b);
+
+  --background: #f2f0eb;
+  --foreground: #22201c;
+  --card: #ffffff;
+  --card-foreground: #22201c;
+  --popover: #ffffff;
+  --popover-foreground: #22201c;
+  --primary: var(--brand);
+  --primary-foreground: var(--on-brand);
+  --secondary: #e9e4da;
+  --secondary-foreground: #2d2922;
+  --muted: #eae6de;
+  --muted-foreground: #6b6458;
+  --accent: #e3ece7;
+  --accent-foreground: #16251f;
+  --destructive: #c82014;
+  --destructive-foreground: #ffffff;
+  --border: rgba(34, 32, 28, 0.12);
+  --input: rgba(34, 32, 28, 0.2);
+  --ring: var(--brand);
+
+  --gold: #cba258;
+  --canvas-2: #ece8e1;
+
+  --chart-1: var(--brand);
+  --chart-2: #cba258;
+  --chart-3: #33433d;
+  --chart-4: #c82014;
+  --chart-5: #6b6458;
+
+  --elev-1: 0 0 0.5px rgba(20, 18, 12, 0.14), 0 1px 2px rgba(20, 18, 12, 0.12);
+  --elev-2: 0 0 1px rgba(20, 18, 12, 0.12), 0 10px 28px -14px rgba(20, 18, 12, 0.32);
+  --elev-float: 0 0 6px rgba(0, 0, 0, 0.18), 0 8px 12px rgba(0, 0, 0, 0.14);
+
+  --glass-bg: rgba(255, 252, 247, 0.66);
+  --glass-border: rgba(255, 255, 255, 0.72);
+  --glass-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65),
+    0 1px 2px rgba(20, 18, 12, 0.08), 0 18px 40px -24px rgba(20, 18, 12, 0.4);
+
+  --sidebar: #f7f4ee;
+  --sidebar-foreground: #22201c;
+  --sidebar-primary: var(--brand);
+  --sidebar-primary-foreground: var(--on-brand);
+  --sidebar-accent: rgba(34, 32, 28, 0.06);
+  --sidebar-accent-foreground: #22201c;
+  --sidebar-border: rgba(34, 32, 28, 0.1);
+  --sidebar-ring: var(--brand);
 }
 
 .dark {
-  --primary: oklch(0.74 0.08 270);
-  --primary-foreground: oklch(0.22 0.025 270);
-  --sidebar-primary: oklch(0.74 0.08 270);
-  --sidebar-primary-foreground: oklch(0.22 0.025 270);
-  --background: oklch(0.19 0.018 270);
-  --foreground: oklch(0.94 0.012 280);
-  --card: oklch(0.25 0.02 270 / 78%);
-  --card-foreground: oklch(0.94 0.012 280);
-  --popover: oklch(0.24 0.02 270 / 94%);
-  --popover-foreground: oklch(0.94 0.012 280);
-  --secondary: oklch(0.29 0.018 270);
-  --secondary-foreground: oklch(0.82 0.014 280);
-  --muted: oklch(0.28 0.018 270);
-  --muted-foreground: oklch(0.7 0.018 280);
-  --accent: oklch(0.31 0.026 270);
-  --accent-foreground: oklch(0.94 0.012 280);
-  --destructive: oklch(0.704 0.191 22.216);
-  --destructive-foreground: oklch(0.985 0 0);
-  --border: oklch(1 0 0 / 12%);
-  --input: oklch(1 0 0 / 14%);
-  --ring: oklch(0.71 0.09 270);
-  --sidebar: oklch(0.23 0.02 270 / 94%);
-  --sidebar-foreground: oklch(0.94 0.012 280);
-  --sidebar-accent: oklch(1 0 0 / 9%);
-  --sidebar-accent-foreground: oklch(0.94 0.012 280);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.71 0.09 270);
+  color-scheme: dark;
+
+  --brand-text: color-mix(in oklab, var(--brand) 56%, white);
+  --brand-soft: color-mix(in oklab, var(--brand) 22%, transparent);
+  --brand-wash: color-mix(in oklab, var(--brand) 9%, #0f1714);
+  --house: color-mix(in oklab, var(--brand) 18%, #0c1512);
+
+  --background: #0f1714;
+  --foreground: #edf1ec;
+  --card: #16211d;
+  --card-foreground: #edf1ec;
+  --popover: #1a2722;
+  --popover-foreground: #edf1ec;
+  --primary: var(--brand);
+  --primary-foreground: var(--on-brand);
+  --secondary: #1f2c27;
+  --secondary-foreground: #e6ece7;
+  --muted: #1c2924;
+  --muted-foreground: rgba(237, 241, 236, 0.64);
+  --accent: rgba(255, 255, 255, 0.08);
+  --accent-foreground: #edf1ec;
+  --destructive: #ff6f61;
+  --destructive-foreground: #1d0c0a;
+  --border: rgba(255, 255, 255, 0.12);
+  --input: rgba(255, 255, 255, 0.18);
+  --ring: color-mix(in oklab, var(--brand) 60%, white);
+
+  --gold: #dfbe84;
+  --canvas-2: #121c18;
+
+  --elev-1: 0 0 0 1px rgba(255, 255, 255, 0.04), 0 1px 2px rgba(0, 0, 0, 0.4);
+  --elev-2: 0 0 0 1px rgba(255, 255, 255, 0.05), 0 16px 36px -18px rgba(0, 0, 0, 0.7);
+  --elev-float: 0 0 8px rgba(0, 0, 0, 0.5), 0 10px 18px rgba(0, 0, 0, 0.35);
+
+  --glass-bg: rgba(22, 33, 29, 0.62);
+  --glass-border: rgba(255, 255, 255, 0.12);
+  --glass-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07),
+    0 1px 2px rgba(0, 0, 0, 0.4), 0 22px 48px -26px rgba(0, 0, 0, 0.75);
+
+  --sidebar: #121c18;
+  --sidebar-foreground: #edf1ec;
+  --sidebar-primary: var(--brand);
+  --sidebar-primary-foreground: var(--on-brand);
+  --sidebar-accent: rgba(255, 255, 255, 0.07);
+  --sidebar-accent-foreground: #edf1ec;
+  --sidebar-border: rgba(255, 255, 255, 0.1);
+  --sidebar-ring: color-mix(in oklab, var(--brand) 60%, white);
 }
 
 @layer base {
@@ -117,7 +184,11 @@
   }
   body {
     @apply bg-background text-foreground;
-    font-family: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+    font-family: var(--font-sans);
+    letter-spacing: -0.01em;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    transition: background-color 0.25s ease, color 0.25s ease;
   }
   button:not(:disabled),
   [role="button"]:not([aria-disabled="true"]),
@@ -130,6 +201,9 @@
   input[type="radio"]:not(:disabled) {
     @apply cursor-pointer;
   }
+  ::selection {
+    background: color-mix(in oklab, var(--brand) 22%, transparent);
+  }
 }
 
 @layer components {
@@ -140,67 +214,6 @@
     padding-left: 1rem;
     padding-right: 1rem;
   }
-
-  .flex {
-    min-height: 0;
-    min-width: 0;
-  }
-
-  .font-display {
-    font-family: "DM Serif Display", Georgia, serif;
-  }
-
-  .glass-panel {
-    border: 1px solid color-mix(in oklab, white 74%, transparent);
-    background: color-mix(in oklab, white 63%, transparent);
-    box-shadow:
-      0 12px 34px rgba(69, 70, 111, 0.11),
-      inset 0 1px 0 rgba(255, 255, 255, 0.62);
-    backdrop-filter: blur(20px) saturate(150%);
-  }
-
-  .glass-chip {
-    border: 1px solid rgba(255, 255, 255, 0.82);
-    background: rgba(255, 255, 255, 0.58);
-    box-shadow:
-      0 6px 16px rgba(69, 70, 111, 0.07),
-      inset 0 1px 0 rgba(255, 255, 255, 0.7);
-    backdrop-filter: blur(12px);
-  }
-
-  .glass-on-dark {
-    border: 1px solid rgba(255, 255, 255, 0.17);
-    background: rgba(255, 255, 255, 0.12);
-    backdrop-filter: blur(12px);
-  }
-
-  .nav-row {
-    display: flex;
-    width: 100%;
-    align-items: center;
-    justify-content: space-between;
-    border-radius: 14px;
-    padding: 0.75rem;
-    color: rgb(51 65 85);
-    font-size: 0.875rem;
-    font-weight: 500;
-    text-align: left;
-    transition:
-      background-color 160ms cubic-bezier(0.23, 1, 0.32, 1),
-      transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
-  }
-  .nav-row:hover {
-    background: rgba(255, 255, 255, 0.75);
-  }
-  .nav-row:active,
-  button:active:not(:disabled) {
-    transform: scale(0.97);
-  }
-  .nav-row span {
-    color: rgb(148 163 184);
-    font-size: 0.75rem;
-  }
-
   @media (min-width: 640px) {
     .container {
       padding-left: 1.5rem;
@@ -213,6 +226,103 @@
       padding-right: 2rem;
       max-width: 1280px;
     }
+  }
+
+  .flex {
+    min-height: 0;
+    min-width: 0;
+  }
+
+  /* Editorial serif — reserved for hero / brand-story moments only */
+  .font-display {
+    font-family: var(--font-serif);
+    letter-spacing: -0.02em;
+  }
+  .font-ui {
+    font-family: var(--font-sans);
+    letter-spacing: -0.015em;
+  }
+
+  /* Glass treatment — capped to sticky bars, floating order pill,
+     modals and one hero panel. Cards stay solid per DESIGN.md. */
+  .glass,
+  .glass-card {
+    background: var(--glass-bg);
+    border: 1px solid var(--glass-border);
+    box-shadow: var(--glass-shadow);
+    -webkit-backdrop-filter: blur(18px) saturate(160%);
+    backdrop-filter: blur(18px) saturate(160%);
+  }
+  .glass-strong {
+    background: color-mix(in oklab, var(--glass-bg) 82%, var(--card));
+    border: 1px solid var(--glass-border);
+    box-shadow: var(--glass-shadow);
+    -webkit-backdrop-filter: blur(24px) saturate(150%);
+    backdrop-filter: blur(24px) saturate(150%);
+  }
+  .glass-on-house {
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+  }
+
+  /* Solid content surface with the whisper-soft dual shadow */
+  .surface {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 0.75rem;
+    box-shadow: var(--elev-1);
+  }
+  .surface-lift {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 0.75rem;
+    box-shadow: var(--elev-2);
+  }
+
+  .band-house {
+    background: var(--house);
+    color: rgba(255, 255, 255, 0.92);
+  }
+
+  /* Signature press micro-interaction */
+  .press {
+    transition: transform 0.2s ease, background-color 0.2s ease,
+      color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+  .press:active:not(:disabled) {
+    transform: scale(0.95);
+  }
+
+  .hairline {
+    border-color: var(--border);
+  }
+
+  .field {
+    width: 100%;
+    border-radius: 0.75rem;
+    border: 1px solid var(--input);
+    background: var(--card);
+    color: var(--foreground);
+    padding: 0.625rem 0.875rem;
+    font-size: 0.875rem;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+  .field::placeholder {
+    color: var(--muted-foreground);
+  }
+  .field:focus {
+    outline: none;
+    border-color: var(--brand);
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--brand) 22%, transparent);
+  }
+
+  .scrollbar-none {
+    scrollbar-width: none;
+  }
+  .scrollbar-none::-webkit-scrollbar {
+    display: none;
   }
 }
 

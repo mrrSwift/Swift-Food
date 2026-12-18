@@ -9,7 +9,7 @@ import { api } from "@/lib/api";
 import { useLocale } from "@/contexts/LocaleContext";
 
 const glass =
-  "rounded-[26px] border border-white/70 bg-white/70 shadow-[0_16px_45px_rgba(74,71,113,.10)] backdrop-blur-xl";
+  "surface";
 
 
 
@@ -66,7 +66,7 @@ export default function RestaurantsManager() {
         {restaurants.map(r => (
           <div
             key={r._id}
-            className="flex items-center justify-between rounded-2xl bg-white/70 p-4"
+            className="flex items-center justify-between rounded-xl border border-border bg-background p-4"
           >
             <div>
               <p className="font-semibold">{r.name}</p>
@@ -76,8 +76,8 @@ export default function RestaurantsManager() {
               <Badge
                 className={
                   r.isActive
-                    ? "bg-green-100 text-green-700"
-                    : "bg-red-100 text-red-700"
+                    ? "bg-brand-soft text-brand-text"
+                    : "bg-destructive/10 text-destructive"
                 }
               >
                 {r.isActive ? t("admin.restaurants.active") : t("admin.restaurants.inactive")}
@@ -87,12 +87,12 @@ export default function RestaurantsManager() {
                 variant="outline"
                 onClick={() => toggleActive(r._id, r.isActive)}
               >
-                {r.isActive ? t("admin.restaurants.deactivate") : t("admin.restaurants.deactivete")}
+                {r.isActive ? t("admin.restaurants.deactivate") : t("admin.restaurants.activate")}
               </Button>
               <Button
                 variant="ghost"
                 size="icon"
-                className="text-red-500"
+                className="text-destructive"
                 onClick={() => handleDelete(r._id)}
               >
                 <Trash2 className="size-4" />

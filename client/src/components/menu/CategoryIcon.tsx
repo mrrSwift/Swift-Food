@@ -1,12 +1,13 @@
 // src/components/menu/AnimatedIcon.tsx
-import { motion, easeInOut,  easeOut, easeIn, circInOut, backInOut } from "framer-motion";
+import { motion, easeInOut, easeOut, circInOut, backInOut } from "framer-motion";
 import { getCategoryIcon } from "@/lib/categoryIcons";
 import { cn } from "@/lib/utils";
 
 interface AnimatedIconProps {
   iconName?: string;
   size?: "sm" | "md" | "lg" | "xl";
-  animation?: "pulse" | "bounce" | "shake" | "float" | "rotate" | "wiggle" | "glow";
+  /** `"none"` keeps the icon still; motion only runs when explicitly asked for. */
+  animation?: "none" | "pulse" | "bounce" | "shake" | "float" | "rotate" | "wiggle" | "glow";
   color?: string;
   className?: string;
 }
@@ -21,11 +22,22 @@ const sizeMap = {
 export function CategoryIcon({
   iconName = "UtensilsCrossed",
   size = "md",
-  animation = "pulse",
+  animation = "none",
   color,
   className,
 }: AnimatedIconProps) {
   const Icon = getCategoryIcon(iconName);
+
+  if (animation === "none") {
+    return (
+      <span
+        style={color ? { color } : undefined}
+        className={cn("inline-flex items-center justify-center", className)}
+      >
+        <Icon className={sizeMap[size]} />
+      </span>
+    );
+  }
 
   const getAnimation = () => {
     switch (animation) {
